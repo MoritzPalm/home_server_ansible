@@ -1,7 +1,8 @@
+---
 # Same check as the identity role's, repeated because --tags books skips it and
 # a missing secret would otherwise surface as a censored no_log failure below.
 - name: Ensure calibre-web-automated secrets are set
-  assert:
+  ansible.builtin.assert:
     that:
       - lookup('vars', 'oidc_cwa_secret', default='', errors='ignore') | default('', true) | length > 0
       - cwa_admin_password is defined
@@ -12,7 +13,7 @@
       blueprint; the password replaces CWA's default admin123.
 
 - name: Wait for calibre-web-automated to be up
-  uri:
+  ansible.builtin.uri:
     url: "{{ cwa_url }}/login"
     method: GET
     status_code: 200
@@ -56,7 +57,7 @@
   no_log: true
 
 - name: Ensure the calibre-web-automated settings were applied
-  assert:
+  ansible.builtin.assert:
     that:
       - cwa_provision.rc == 0
     fail_msg: >-
@@ -69,7 +70,7 @@
     success_msg: "Applied: {{ cwa_provision.stdout | default('') }}"
 
 - name: Check whether the running calibre-web-automated has OIDC loaded
-  uri:
+  ansible.builtin.uri:
     url: "{{ cwa_url }}/login"
     method: GET
     status_code: 200
@@ -91,7 +92,7 @@
     state: restarted
 
 - name: Fetch the calibre-web-automated login page
-  uri:
+  ansible.builtin.uri:
     url: "{{ cwa_url }}/login"
     method: GET
     status_code: 200
@@ -104,7 +105,7 @@
 # The generic button renders only with OAuth login selected, the provider active
 # and its blueprint registered at startup — so its presence confirms all three.
 - name: Ensure the authentik login button is offered
-  assert:
+  ansible.builtin.assert:
     that:
       - "'/link/generic' in cwa_login_page.content"
     fail_msg: >-
@@ -115,7 +116,7 @@
 # Existing books cannot be moved over automatically: the ingest folder consumes
 # whatever lands in it, and Shelfarr's library path is set in its UI only.
 - name: Show calibre-web-automated follow-up
-  debug:
+  ansible.builtin.debug:
     msg: >-
       Calibre-Web is at https://{{ tunnel_hosts.cwa }} (OIDC) and
       {{ cwa_url }} (local admin '{{ cwa_admin_username }}'). New books arrive via

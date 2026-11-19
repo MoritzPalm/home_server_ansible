@@ -1,5 +1,6 @@
+---
 - name: Create config dirs for apps
-  file:
+  ansible.builtin.file:
     path: "{{ config_path }}/soulsync"
     state: directory
     owner: "{{ admin_user }}"
@@ -11,7 +12,7 @@
 
 # soulsync reads config.json only at startup, so a change here has to be
 # followed by a restart to take effect.
-- name: create soulsync config from template FIRST
+- name: Create soulsync config from template FIRST
   ansible.builtin.template:
     src: templates/soulsync_config.json.j2
     dest: "{{ config_path }}/soulsync/config.json"
@@ -24,7 +25,7 @@
     - soulsync
 
 - name: Create database dir for soulsync
-  file:
+  ansible.builtin.file:
     path: "{{ database_dir }}/soulsync"
     state: directory
     owner: "{{ admin_user }}"
@@ -40,4 +41,3 @@
 # schema-less database and every page fails with "no such table: artists" — and
 # it destroys the scanned library (1.6 GB, ~1300 artists) along the way. The
 # restart handler above is what actually reloads the config.
-

@@ -1,15 +1,8 @@
-- name: Create config directory for qbittorrent
-  file:
-    path: "{{ config_path }}/qbittorrent"
-    state: directory
-    owner: 1000
-    group: 1000
-    mode: "0750"
-
-- name: qBittorrent Configuration Block
+---
+- name: QBittorrent Configuration Block
   block:
     - name: Set qBittorrent variable facts
-      set_fact:
+      ansible.builtin.set_fact:
         qbittorrent_config_file: "{{ config_path }}/qbittorrent/qBittorrent/qBittorrent.conf"
         qbt_bootstrap_settings:
           - { section: "Preferences", option: "WebUI\\LocalHostAuth", value: "false" }
@@ -38,7 +31,7 @@
           autorun_program: '/bin/sh /config/scripts/books-to-cwa.sh "%L" "%F"'
 
     - name: Ensure qBittorrent scripts dir exists
-      file:
+      ansible.builtin.file:
         path: "{{ config_path }}/qbittorrent/scripts"
         state: directory
         owner: 1000
@@ -46,7 +39,7 @@
         mode: "0755"
 
     - name: Install the on-finish hook that hands manual book grabs to CWA
-      template:
+      ansible.builtin.template:
         src: books-to-cwa.sh.j2
         dest: "{{ config_path }}/qbittorrent/scripts/books-to-cwa.sh"
         owner: 1000
@@ -54,7 +47,7 @@
         mode: "0755"
 
     - name: Ensure qBittorrent config dir exists
-      file:
+      ansible.builtin.file:
         path: "{{ config_path }}/qbittorrent/qBittorrent"
         state: directory
         owner: 1000
@@ -67,12 +60,17 @@
         section: "{{ item.section }}"
         option: "{{ item.option }}"
         value: "{{ item.value }}"
-        create: yes
+        create: true
+        mode: "0664"
       loop: "{{ qbt_bootstrap_settings }}"
-      check_mode: yes
+      check_mode: true
       register: qbt_bootstrap_check
 
+    # Inline, not a handler: qBittorrent must be stopped while the file is
+    # written, and the preference tasks below need it running again.
     - name: Seed WebUI auth-bypass keys
+      when: qbt_bootstrap_check.changed  # noqa: no-handler
+
       block:
         - name: Get qbittorrent container status
           community.docker.docker_container_info:
@@ -91,7 +89,7 @@
             section: "{{ item.section }}"
             option: "{{ item.option }}"
             value: "{{ item.value }}"
-            create: yes
+            create: true
             mode: "0664"
             owner: 1000
             group: 1000
@@ -102,8 +100,6 @@
             name: qbittorrent
             state: started
           when: qbittorrent_info.exists
-      when: qbt_bootstrap_check.changed
-
     - name: Fetch current qbittorrent preferences (waits for the WebUI)
       community.docker.docker_container_exec:
         container: gluetun
@@ -120,11 +116,11 @@
       changed_when: false
 
     - name: Parse current preferences
-      set_fact:
+      ansible.builtin.set_fact:
         qbt_current_prefs: "{{ qbt_prefs_raw.stdout | from_json }}"
 
     - name: Determine which preferences differ from desired
-      set_fact:
+      ansible.builtin.set_fact:
         qbt_prefs_diff: "{{ (qbt_prefs_diff | default([])) + [item.key] }}"
       loop: "{{ qbt_prefs | dict2items }}"
       loop_control:

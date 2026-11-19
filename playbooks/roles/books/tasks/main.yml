@@ -1,10 +1,11 @@
+---
 - name: Prepare book service config directories
   ansible.builtin.import_tasks: config_dirs.yml
   tags:
     - books
     - books-config
 
-- name: deploy books docker stack
+- name: Deploy books docker stack
   ansible.builtin.import_tasks: docker.yml
   tags:
     - books

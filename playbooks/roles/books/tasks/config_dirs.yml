@@ -1,5 +1,6 @@
+---
 - name: Create config directories for the books stack
-  file:
+  ansible.builtin.file:
     path: "{{ item }}"
     state: directory
     owner: 1000
@@ -18,7 +19,7 @@
 
 # Group-writable: Shelfarr writes here too, and CWA deletes each file once imported.
 - name: Create the calibre-web-automated ingest directory
-  file:
+  ansible.builtin.file:
     path: "{{ cwa_ingest_dir }}"
     state: directory
     owner: 1000

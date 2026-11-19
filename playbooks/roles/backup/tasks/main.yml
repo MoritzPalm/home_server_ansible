@@ -10,11 +10,51 @@
       backups cannot be restored, including after losing this machine.
   tags: [backup]
 
+# pg_dump output is only worth having if the live data is where the backups
+# and rebuilds expect it. A bind mount at the wrong path, or an image whose
+# PGDATA moved (postgres 18), leaves the database in an anonymous volume that
+# a recreate orphans; this happened to vikunja and tandoor.
+- name: Inspect the database containers
+  community.docker.docker_container_info:
+    name: "{{ item.container }}"
+  loop: "{{ backup_databases }}"
+  loop_control:
+    label: "{{ item.container }}"
+  register: backup_db_containers
+  tags: [backup]
+
+- name: Assert each database's PGDATA is on a bind mount under database_dir
+  ansible.builtin.assert:
+    that:
+      - item.exists
+      - backup_pg_bind_dirs | length > 0
+      - backup_pgdata is match('^(' ~ (backup_pg_bind_dirs | map('regex_escape') | join('|')) ~ ')(/|$)')
+    fail_msg: >-
+      {{ item.item.container }}: PGDATA is {{ backup_pgdata | default('unknown') }},
+      which is not inside a bind mount from {{ database_dir }}
+      (bind mounts there: {{ backup_pg_bind_dirs | default([]) }}). Its data is
+      in an anonymous volume and is lost when the container is recreated.
+    quiet: true
+  loop: "{{ backup_db_containers.results }}"
+  loop_control:
+    label: "{{ item.item.container }}"
+  vars:
+    backup_pgdata: >-
+      {{ (item.container.Config.Env | default([]) | select('match', '^PGDATA=')
+          | first | default('PGDATA=/var/lib/postgresql/data'))[7:] }}
+    backup_pg_bind_dirs: >-
+      {{ item.container.Mounts | default([])
+         | selectattr('Type', 'equalto', 'bind')
+         | selectattr('Source', 'match', (database_dir | regex_escape) ~ '/')
+         | map(attribute='Destination') | list }}
+  tags: [backup]
+
 - name: Install restic
   ansible.builtin.apt:
     name: restic
     state: present
     update_cache: true
+    cache_valid_time: 3600
   tags: [backup]
 
 - name: Create restic secret directory
@@ -133,6 +173,7 @@
   environment:
     RESTIC_PASSWORD_FILE: /etc/restic/password
   when: restic_local_config.rc != 0
+  changed_when: true
   tags: [backup]
 
 - name: Check whether the off-site repository is initialised
@@ -155,6 +196,7 @@
       restic -r "{{ backup_offsite_repo }}" init
   environment:
     RESTIC_PASSWORD_FILE: /etc/restic/password
+  changed_when: true
   when:
     - backup_offsite_repo | length > 0
     - restic_offsite_config.rc | default(1) != 0

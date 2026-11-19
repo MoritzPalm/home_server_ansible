@@ -1,15 +1,17 @@
+---
 - name: Set timezone
-  timezone: { name: "{{ timezone }}" }
+  community.general.timezone: { name: "{{ timezone }}" }
 
 - name: Base packages present
-  apt:
+  ansible.builtin.apt:
     name: [ca-certificates, curl, gnupg, ufw, fail2ban, unattended-upgrades, tmux, htop, git, tree, plocate, apparmor, apparmor-utils]
     state: present
     update_cache: true
+    cache_valid_time: 3600
 
 # Writes /var/run/reboot-required, which roles/monitoring alerts on. Ubuntu-only.
 - name: Reboot-required flag package present
-  apt:
+  ansible.builtin.apt:
     name: update-notifier-common
     state: present
   when: ansible_distribution == 'Ubuntu'
@@ -21,15 +23,14 @@
     state: present
   loop: "{{ admin_ssh_public_keys }}"
 
-
 - name: Persist sshd privsep dir across reboots
-  copy:
+  ansible.builtin.copy:
     dest: /etc/tmpfiles.d/sshd.conf
     mode: "0644"
     content: "d /run/sshd 0755 root root -\n"
 
 - name: Ensure sshd privsep dir exists now
-  file:
+  ansible.builtin.file:
     path: /run/sshd
     state: directory
     owner: root
@@ -38,7 +39,7 @@
   notify: Validate & Restart ssh
 
 - name: SSH hardening
-  copy:
+  ansible.builtin.copy:
     dest: /etc/ssh/sshd_config.d/99-hardening.conf
     mode: "0644"
     content: |
@@ -48,14 +49,19 @@
       KbdInteractiveAuthentication no
       UsePAM yes
       PasswordAuthentication no
+    # Rejects a broken fragment before it lands in sshd_config.d, where it
+    # would stop sshd at the next boot. The handler re-checks the merged config.
+    validate: /usr/sbin/sshd -t -f %s
   notify: Validate & Restart ssh
 
-- name: UFW allow SSH and enable
-  ufw: { rule: allow, name: OpenSSH }
-- ufw: { state: enabled, policy: deny }
+- name: UFW allow SSH
+  community.general.ufw: { rule: allow, name: OpenSSH }
+
+- name: Enable UFW with default deny
+  community.general.ufw: { state: enabled, policy: deny }
 
 - name: Enable fail2ban for sshd
-  copy:
+  ansible.builtin.copy:
     dest: /etc/fail2ban/jail.d/sshd.local
     mode: "0644"
     content: |
@@ -69,7 +75,7 @@
   notify: Restart fail2ban
 
 - name: Enable unattended security upgrades
-  copy:
+  ansible.builtin.copy:
     dest: /etc/apt/apt.conf.d/20auto-upgrades
     mode: "0644"
     content: |
@@ -79,7 +85,7 @@
       APT::Periodic::AutocleanInterval "7";
 
 - name: Configure what unattended-upgrades is allowed to install
-  copy:
+  ansible.builtin.copy:
     dest: /etc/apt/apt.conf.d/52unattended-upgrades-local
     mode: "0644"
     content: |
@@ -88,7 +94,7 @@
       Unattended-Upgrade::Automatic-Reboot "false";
 
 - name: Ensure the APT timers are actually running
-  systemd:
+  ansible.builtin.systemd:
     name: "{{ item }}"
     enabled: true
     state: started
@@ -102,20 +108,33 @@
   changed_when: false
   failed_when: base_unattended_dryrun.rc != 0
 
-- name: Disable and mask unused Samba services
-  systemd:
+# Masking is a symlink to /dev/null, which works whether or not the unit is
+# installed; that covers samba arriving later as a dependency.
+- name: Mask unused Samba services
+  ansible.builtin.file:
+    src: /dev/null
+    dest: "/etc/systemd/system/{{ item }}.service"
+    state: link
+    force: true
+  loop: "{{ base_masked_services }}"
+  register: base_samba_masked
+
+- name: Collect service state
+  ansible.builtin.service_facts:
+
+- name: Stop masked Samba services that are running
+  ansible.builtin.systemd_service:
     name: "{{ item }}"
     state: stopped
-    enabled: false
-    masked: true
+    daemon_reload: "{{ base_samba_masked is changed }}"
   loop: "{{ base_masked_services }}"
-  failed_when: false
+  when: ansible_facts.services[item ~ '.service'].state | default('') == 'running'
 
 - name: Create compose root
-  file: { path: "{{ compose_root }}", state: directory, owner: "{{ admin_user }}", group: docker, mode: "0775" }
+  ansible.builtin.file: { path: "{{ compose_root }}", state: directory, owner: "{{ admin_user }}", group: docker, mode: "0775" }
 
 - name: Convenience dirs
-  file:
+  ansible.builtin.file:
     path: "{{ item }}"
     state: directory
     owner: "{{ admin_user }}"
@@ -127,7 +146,7 @@
     - /srv/data/cache
 
 - name: Create config dirs for apps
-  file:
+  ansible.builtin.file:
     path: "{{ config_path }}"
     state: directory
     owner: "{{ admin_user }}"

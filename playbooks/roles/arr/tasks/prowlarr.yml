@@ -1,638 +1,104 @@
-- name: Create config directory for prowlarr
-  file:
-    path: "{{ config_path }}/prowlarr"
-    state: directory
-    owner: 1000
-    group: 1000
-    mode: "0750"
-
-- name: Wait for *arr config.xml files to be written
-  ansible.builtin.wait_for:
-    path: "{{ item }}"
-    state: present
-    timeout: 120
-  loop:
-    - "{{ config_path }}/radarr/config.xml"
-    - "{{ config_path }}/sonarr/config.xml"
-    - "{{ config_path }}/prowlarr/config.xml"
-    - "{{ config_path }}/whisparr/config.xml"
-
-- name: Read Radarr config
-  slurp:
-    src: "{{ config_path }}/radarr/config.xml"
-  register: radarr_config
-
-- name: Read Sonarr config
-  slurp:
-    src: "{{ config_path }}/sonarr/config.xml"
-  register: sonarr_config
-
-- name: Read Prowlarr config
-  slurp:
-    src: "{{ config_path }}/prowlarr/config.xml"
-  register: prowlarr_config
-
-- name: Read Whisparr config
-  slurp:
-    src: "{{ config_path }}/whisparr/config.xml"
-  register: whisparr_config
-
-
-- name: Extract Radarr API Key from config.xml
-  set_fact:
-    radarr_api_key: >-
-      {{
-        (radarr_config.content | b64decode)
-        | regex_search('<ApiKey>[^<]+</ApiKey>')
-        | regex_replace('^<ApiKey>([^<]+)</ApiKey>$', '\1')
-      }}
-
-- name: Extract Sonarr API Key from config.xml
-  set_fact:
-    sonarr_api_key: >-
-      {{
-        (sonarr_config.content | b64decode)
-        | regex_search('<ApiKey>[^<]+</ApiKey>')
-        | regex_replace('^<ApiKey>([^<]+)</ApiKey>$', '\1')
-      }}
-
-- name: Extract Prowlarr API Key from config.xml
-  set_fact:
-    prowlarr_api_key: >-
-      {{
-        (prowlarr_config.content | b64decode)
-        | regex_search('<ApiKey>[^<]+</ApiKey>')
-        | regex_replace('^<ApiKey>([^<]+)</ApiKey>$', '\1')
-      }}
-
-- name: Extract Whisparr API Key from config.xml
-  set_fact:
-    whisparr_api_key: >-
-      {{
-        (whisparr_config.content | b64decode)
-        | regex_search('<ApiKey>[^<]+</ApiKey>')
-        | regex_replace('^<ApiKey>([^<]+)</ApiKey>$', '\1')
-      }}
-
-- name: Ensure API keys were found
-  assert:
-    that:
-      - radarr_api_key is defined
-      - radarr_api_key | length > 0
-      - sonarr_api_key is defined
-      - sonarr_api_key | length > 0
-      - prowlarr_api_key is defined
-      - prowlarr_api_key | length > 0
-      - whisparr_api_key is defined
-      - whisparr_api_key | length > 0
-    fail_msg: "Could not extract API key from config.xml"
-
+---
 - name: Wait for Prowlarr to be up
-  uri:
+  ansible.builtin.uri:
     url: "http://{{ ansible_host }}:9696/ping"
-    method: GET
     status_code: 200
   register: prowlarr_ping
   retries: 30
   delay: 2
   until: prowlarr_ping.status == 200
 
-- name: Get existing Prowlarr applications
-  uri:
-    url: "http://{{ ansible_host }}:9696/api/v1/applications"
-    method: GET
+- name: Get Prowlarr's current resources
+  ansible.builtin.uri:
+    url: "http://{{ ansible_host }}:9696/api/v1/{{ item }}"
     headers:
-      X-Api-Key: "{{ prowlarr_api_key }}"
+      X-Api-Key: "{{ arr_api_keys.prowlarr }}"
     return_content: true
-  register: prowlarr_apps
+  loop: "{{ arr_prowlarr_resources | map(attribute='endpoint') | unique | list }}"
+  register: prowlarr_current
 
-- name: Extract Sonarr / Radarr app IDs
-  set_fact:
-    prowlarr_sonarr_id: >-
-      {{
-        (prowlarr_apps.json
-         | selectattr('implementation', 'equalto', 'Sonarr')
-         | map(attribute='id')
-         | list
-         | first)
-        | default('', true)
-      }}
-    prowlarr_radarr_id: >-
-      {{
-        (prowlarr_apps.json
-         | selectattr('implementation', 'equalto', 'Radarr')
-         | map(attribute='id')
-         | list
-         | first)
-        | default('', true)
-      }}
-    prowlarr_whisparr_id: >-
-      {{
-        (prowlarr_apps.json
-         | selectattr('implementation', 'equalto', 'Whisparr')
-         | map(attribute='id')
-         | list
-         | first)
-        | default('', true)
-      }}
+- name: Index Prowlarr's current resources by endpoint
+  ansible.builtin.set_fact:
+    prowlarr_existing: >-
+      {{ dict(prowlarr_current.results | map(attribute='item')
+              | zip(prowlarr_current.results | map(attribute='json'))) }}
 
-
-
-# desired config bodies (without id) 
-
-- name: Build Sonarr application body
-  set_fact:
-    prowlarr_sonarr_body:
-      name: "Sonarr"
-      implementation: "Sonarr"
-      configContract: "SonarrSettings"
-      enable: true
-      syncLevel: "fullSync"
-      fields:
-        - name: "prowlarrUrl"
-          value: "http://gluetun:9696"
-        - name: "baseUrl"
-          value: "http://sonarr:8989"
-        - name: "apiKey"
-          value: "{{ sonarr_api_key }}"
-
-- name: Build Radarr application body
-  set_fact:
-    prowlarr_radarr_body:
-      name: "Radarr"
-      implementation: "Radarr"
-      configContract: "RadarrSettings"
-      enable: true
-      syncLevel: "fullSync"
-      fields:
-        - name: "prowlarrUrl"
-          value: "http://gluetun:9696"
-        - name: "baseUrl"
-          value: "http://radarr:7878"
-        - name: "apiKey"
-          value: "{{ radarr_api_key }}"
-
-- name: Build Whisparr application body
-  set_fact:
-    prowlarr_whisparr_body:
-      name: "Whisparr"
-      implementation: "Whisparr"
-      configContract: "WhisparrSettings"
-      enable: true
-      syncLevel: "fullSync"
-      fields:
-        - name: "prowlarrUrl"
-          value: "http://gluetun:9696"
-        - name: "baseUrl"
-          value: "http://whisparr:6969"
-        - name: "apiKey"
-          value: "{{ whisparr_api_key }}"
-
-
-- name: Create Sonarr app in Prowlarr if it does not exist
-  when: prowlarr_sonarr_id == ''
-  uri:
-    url: "http://{{ ansible_host }}:9696/api/v1/applications"
-    method: POST
-    headers:
-      X-Api-Key: "{{ prowlarr_api_key }}"
-    body_format: json
-    body: "{{ prowlarr_sonarr_body }}"
-    status_code: [200, 201]
-    return_content: true
-  register: prowlarr_sonarr_create
-
-- name: Create Radarr app in Prowlarr if it does not exist
-  when: prowlarr_radarr_id == ''
-  uri:
-    url: "http://{{ ansible_host }}:9696/api/v1/applications"
-    method: POST
-    headers:
-      X-Api-Key: "{{ prowlarr_api_key }}"
-    body_format: json
-    body: "{{ prowlarr_radarr_body }}"
-    status_code: [200, 201]
-    return_content: true
-  register: prowlarr_radarr_create
-
-- name: Create Whisparr app in Prowlarr if it does not exist
-  when: prowlarr_whisparr_id == ''
-  uri:
-    url: "http://{{ ansible_host }}:9696/api/v1/applications"
-    method: POST
-    headers:
-      X-Api-Key: "{{ prowlarr_api_key }}"
-    body_format: json
-    body: "{{ prowlarr_whisparr_body }}"
-    status_code: [200, 201]
-    return_content: true
-  register: prowlarr_whisparr_create
-
-- name: Build Sonarr body with ID for update
-  when: prowlarr_sonarr_id != ''
-  set_fact:
-    prowlarr_sonarr_body_update: "{{ prowlarr_sonarr_body | combine({'id': prowlarr_sonarr_id}) }}"
-
-- name: Build Radarr body with ID for update
-  when: prowlarr_radarr_id != ''
-  set_fact:
-    prowlarr_radarr_body_update: "{{ prowlarr_radarr_body | combine({'id': prowlarr_radarr_id}) }}"
-
-- name: Build Whisparr body with ID for update
-  when: prowlarr_whisparr_id != ''
-  set_fact:
-    prowlarr_whisparr_body_update: "{{ prowlarr_whisparr_body | combine({'id': prowlarr_whisparr_id}) }}"
-
-- name: Update existing Sonarr app in Prowlarr
-  when: prowlarr_sonarr_id != ''
-  uri:
-    url: "http://{{ ansible_host }}:9696/api/v1/applications/{{ prowlarr_sonarr_id }}"
-    method: PUT
-    headers:
-      X-Api-Key: "{{ prowlarr_api_key }}"
-    body_format: json
-    body: "{{ prowlarr_sonarr_body_update }}"
-    status_code: [200, 201, 202]
-    return_content: true
-  register: prowlarr_sonarr_update
-
-- name: Update existing Radarr app in Prowlarr
-  when: prowlarr_radarr_id != ''
-  uri:
-    url: "http://{{ ansible_host }}:9696/api/v1/applications/{{ prowlarr_radarr_id }}"
-    method: PUT
-    headers:
-      X-Api-Key: "{{ prowlarr_api_key }}"
-    body_format: json
-    body: "{{ prowlarr_radarr_body_update }}"
-    status_code: [200, 201, 202]
-    return_content: true
-  register: prowlarr_radarr_update
-
-- name: Update existing Whisparr app in Prowlarr
-  when: prowlarr_whisparr_id != ''
-  uri:
-    url: "http://{{ ansible_host }}:9696/api/v1/applications/{{ prowlarr_whisparr_id }}"
-    method: PUT
-    headers:
-      X-Api-Key: "{{ prowlarr_api_key }}"
-    body_format: json
-    body: "{{ prowlarr_whisparr_body_update }}"
-    status_code: [200, 201, 202]
-    return_content: true
-  register: prowlarr_whisparr_update
-
-
-- name: Get existing download clients (if any)
-  uri:
-    url: "http://{{ ansible_host }}:9696/api/v1/downloadclient"
-    method: GET
-    headers:
-      X-Api-Key: "{{ prowlarr_api_key }}"
-    return_content: true
-  register: prowlarr_downloadclients
-
-
-- name: Extract downloadclient IDs
-  set_fact:
-    prowlarr_downloadclient_id_list: >-
-      {{ prowlarr_downloadclients.json
-         | map(attribute='id')
-         | list }}
-
-
-- name: Build qbittorrent application body
-  set_fact:
-    prowlarr_qbittorrent_body:
-      name: "qBittorrent"
-      implementation: "QBittorrent"
-      configContract: "QBittorrentSettings"
-      enable: true
-      protocol: "torrent"
-      fields:
-        - name: "host"
-          value: "gluetun"
-        - name: "port"
-          value: 8088
-        - name: "useSsl"
-          value: false
-        - name: "urlBase"
-          value: ""
-        - name: "category"
-          value: "prowlarr"
-        - name: "priority"
-          value: 0
-        - name: "initialState"
-          value: 0
-        - name: "sequentialOrder"
-          value: false
-        - name: "firstAndLast"
-          value: false
-        - name: "contentLayout"
-          value: 0
-      priority: 1
-      supportsCategories: true
-      categories: []
-      tags: []
-
-
-- name: Create qbittorrent app in prowlarr if missing
-  when: >
-    (prowlarr_downloadclients.json
-     | selectattr('implementation', 'equalto', 'QBittorrent')
-     | list
-     | length) == 0
-  uri:
-    url: "http://{{ ansible_host }}:9696/api/v1/downloadclient"
-    method: POST
-    headers:
-      X-Api-Key: "{{ prowlarr_api_key }}"
-    body_format: json
-    body: "{{ prowlarr_qbittorrent_body }}"
-    status_code: [200, 201]
-    return_content: true
-  register: prowlarr_qbittorrent_create
-
-
-# adding indexers
-- name: Get list of indexers already present
-  uri:
-    url: "http://{{ ansible_host }}:9696/api/v1/indexer"
-    method: GET
-    headers:
-      X-Api-Key: "{{ prowlarr_api_key }}"
-    return_content: true
-  register: prowlarr_indexers
-
-- name: Extract existing indexer IDs
-  set_fact:
-    prowlarr_1337x_id: >-
-      {{
-        (prowlarr_indexers.json
-         | selectattr('name', 'equalto', '1337x')
-         | map(attribute='id')
-         | list
-         | first)
-        | default('', true)
-      }}
-    prowlarr_eztv_id: >-
-      {{
-        (prowlarr_indexers.json
-         | selectattr('name', 'equalto', 'EZTV')
-         | map(attribute='id')
-         | list
-         | first)
-        | default('', true)
-      }}
-    prowlarr_mam_id: >-
-      {{
-        (prowlarr_indexers.json
-         | selectattr('name', 'equalto', 'MyAnonamouse')
-         | map(attribute='id')
-         | list
-         | first)
-        | default('', true)
-      }}
-    prowlarr_mam_fl_id: >-
-      {{
-        (prowlarr_indexers.json
-         | selectattr('name', 'equalto', 'MyAnonamouse Freeleech')
-         | map(attribute='id')
-         | list
-         | first)
-        | default('', true)
-      }}
-    prowlarr_torrentleech_id: >-
-      {{
-        (prowlarr_indexers.json
-         | selectattr('name', 'equalto', 'TorrentLeech Freeleech')
-         | map(attribute='id')
-         | list
-         | first)
-        | default('', true)
-      }}
-
-
-- name: build 1337x indexer body
-  set_fact:
-    prowlarr_1337x_body:
-      definitionName: "1337x"
-      name: "1337x"
-      enable: true
-      redirect: false
-      implementation: "Cardigann"
-      configContract: "CardigannSettings"
-      priority: 50
-      appProfileId: 1
-      fields:
-        - name: definitionFile
-          value: "1337x"
-
-- name: build EZTV indexer body
-  set_fact:
-    prowlarr_eztv_body:
-      definitionName: "eztv"
-      name: "EZTV"
-      enable: true
-      redirect: false
-      implementation: "Cardigann"
-      configContract: "CardigannSettings"
-      priority: 50
-      appProfileId: 1
-      fields:
-        - name: definitionFile
-          value: "eztv"
-
-# MyAnonamouse Freeleech used to run as a separate, ratio-safe indexer for
-# automatic grabs while the full MyAnonamouse indexer was interactive-only. Now
-# that the full indexer is enabled for automatic search too, keeping both would
-# double every search request against MAM's API and risks tripping its rate
-# limiter (429s) — see the indexer removal task below.
-
-- name: build MyAnonamouse Indexer body
-  set_fact:
-    prowlarr_mam_body:
-      definitionName: "MyAnonamouse"
-      name: "MyAnonamouse"
-      enable: true
-      # redirect stays false so prowlarr fetches the .torrent itself. Prowlarr is
-      # in gluetun's network namespace and the apps that consume it are not; a
-      # redirect would make the app fetch from the host IP, which the IP-locked
-      # MAM session rejects.
-      redirect: false
-      implementation: "MyAnonamouse"
-      configContract: "MyAnonamouseSettings"
-      priority: 10
-      appProfileId: 1
-      fields:
-        - name: "mamId"
-          value: "{{ mam_id }}"
-
-
-- name: build Torrentleech Indexer body
-  set_fact:
-    prowlarr_torrentleech_body:
-      definitionName: "torrentleech"
-      name: "TorrentLeech Freeleech"
-      enable: true
-      redirect: false
-      implementation: "Cardigann"
-      configContract: "CardigannSettings"
-      priority: 2
-      appProfileId: 1
-      fields:
-        - name: definitionFile
-          value: "torrentleech"
-        - name: username
-          value: "{{ torrentleech_username }}"
-        - name: password
-          value: "{{ torrentleech_password }}"
-        - name: freeleech
-          value: true
-
-
-- name: Build 1337x body with ID for update
-  when: prowlarr_1337x_id != ''
-  set_fact:
-    prowlarr_1337x_body_update: "{{ prowlarr_1337x_body | combine({'id': prowlarr_1337x_id}) }}"
-
-- name: Build EZTV body with ID for update
-  when: prowlarr_eztv_id != ''
-  set_fact:
-    prowlarr_eztv_body_update: "{{ prowlarr_eztv_body | combine({'id': prowlarr_eztv_id}) }}"
-
-- name: Build MyAnonamouse body with ID for update
-  when: prowlarr_mam_id != ''
-  set_fact:
-    prowlarr_mam_body_update: "{{ prowlarr_mam_body | combine({'id': prowlarr_mam_id}) }}"
-
-- name: Build TorrentLeech body with ID for update
-  when: prowlarr_torrentleech_id != ''
-  set_fact:
-    prowlarr_torrentleech_body_update: "{{ prowlarr_torrentleech_body | combine({'id': prowlarr_torrentleech_id}) }}"
-
-- name: Create 1337x Indexer if it does not exist
-  when: prowlarr_1337x_id == ''
-  uri:
-    url: "http://{{ ansible_host }}:9696/api/v1/indexer"
-    method: POST
-    headers:
-      X-Api-Key: "{{ prowlarr_api_key }}"
-    body_format: json
-    body: "{{ prowlarr_1337x_body }}"
-    status_code: [200, 201]
-    return_content: true
-  register: prowlarr_1337x_create
-
-- name: Create EZTV Indexer if it does not exists
-  when: prowlarr_eztv_id == ''
-  uri:
-    url: "http://{{ ansible_host }}:9696/api/v1/indexer"
-    method: POST
-    headers:
-      X-Api-Key: "{{ prowlarr_api_key }}"
-    body_format: json
-    body: "{{ prowlarr_eztv_body }}"
-    status_code: [200, 201]
-    return_content: true
-  register: prowlarr_eztv_create
-
-- name: Remove MyAnonamouse Freeleech Indexer if it still exists
-  when: prowlarr_mam_fl_id != ''
-  uri:
-    url: "http://{{ ansible_host }}:9696/api/v1/indexer/{{ prowlarr_mam_fl_id }}"
+- name: Remove retired Prowlarr indexers
+  ansible.builtin.uri:
+    url: "http://{{ ansible_host }}:9696/api/v1/indexer/{{ item.id }}"
     method: DELETE
     headers:
-      X-Api-Key: "{{ prowlarr_api_key }}"
+      X-Api-Key: "{{ arr_api_keys.prowlarr }}"
     status_code: [200, 202]
-  register: prowlarr_mam_fl_delete
+  changed_when: true
+  loop: >-
+    {{ prowlarr_existing.indexer | default([])
+       | selectattr('name', 'in', arr_prowlarr_retired_indexers) | list }}
+  loop_control:
+    label: "{{ item.name }}"
 
-
-- name: Create MyAnonamouse Indexer if it does not exist
-  when: prowlarr_mam_id == ''
-  uri:
-    url: "http://{{ ansible_host }}:9696/api/v1/indexer"
+- name: Create missing Prowlarr resources
+  ansible.builtin.uri:
+    url: "http://{{ ansible_host }}:9696/api/v1/{{ item.endpoint }}"
     method: POST
     headers:
-      X-Api-Key: "{{ prowlarr_api_key }}"
+      X-Api-Key: "{{ arr_api_keys.prowlarr }}"
     body_format: json
-    body: "{{ prowlarr_mam_body }}"
+    body: "{{ item.body }}"
     status_code: [200, 201]
-    timeout: 120 # prowlarr tests the tracker via the vpn on save
-    return_content: true
-  register: prowlarr_mam_create
+    # Prowlarr tests an indexer against its tracker, through the VPN, on save.
+    timeout: 120
+  changed_when: true
+  when: prowlarr_match | length == 0
+  loop: "{{ arr_prowlarr_resources }}"
+  loop_control:
+    label: "{{ item.endpoint }}/{{ item.body.name }}"
+  vars:
+    prowlarr_match: >-
+      {{ prowlarr_existing[item.endpoint]
+         | selectattr(item.match, 'equalto', item.body[item.match]) | first | default({}) }}
 
-
-- name: Create TorrentLeech Freeleech Indexer if it does not exist
-  when: prowlarr_torrentleech_id == ''
-  uri:
-    url: "http://{{ ansible_host }}:9696/api/v1/indexer"
-    method: POST
-    headers:
-      X-Api-Key: "{{ prowlarr_api_key }}"
-    body_format: json
-    body: "{{ prowlarr_torrentleech_body }}"
-    status_code: [200, 201]
-    return_content: true
-  register: prowlarr_torrentleech_create
-
-
-- name: Update existing 1337x Indexer if config should be enforced
-  when: prowlarr_1337x_id != ''
-  uri:
-    url: "http://{{ ansible_host }}:9696/api/v1/indexer/{{ prowlarr_1337x_id }}"
+# forceSave skips Prowlarr's tracker test, which otherwise fails the update
+# with 400 while that tracker is unreachable. A 400 is then a malformed body.
+- name: Update drifted Prowlarr resources
+  ansible.builtin.uri:
+    url: >-
+      http://{{ ansible_host }}:9696/api/v1/{{ item.endpoint }}/{{ prowlarr_match.id }}?forceSave=true
     method: PUT
     headers:
-      X-Api-Key: "{{ prowlarr_api_key }}"
+      X-Api-Key: "{{ arr_api_keys.prowlarr }}"
     body_format: json
-    body: "{{ prowlarr_1337x_body_update }}"
-    status_code: [200, 202, 400]
-    return_content: true
-  register: prowlarr_1337x_update
-
-- name: Update existing EZTV Indexer if config should be enforced
-  when: prowlarr_eztv_id != ''
-  uri:
-    url: "http://{{ ansible_host }}:9696/api/v1/indexer/{{ prowlarr_eztv_id }}"
-    method: PUT
-    headers:
-      X-Api-Key: "{{ prowlarr_api_key }}"
-    body_format: json
-    body: "{{ prowlarr_eztv_body_update }}"
-    status_code: [200, 202, 400]
-    return_content: true
-  register: prowlarr_eztv_update
-
-- name: Update existing MyAnonamouse Indexer if config should be enforced
-  when: prowlarr_mam_id != ''
-  uri:
-    url: "http://{{ ansible_host }}:9696/api/v1/indexer/{{ prowlarr_mam_id }}"
-    method: PUT
-    headers:
-      X-Api-Key: "{{ prowlarr_api_key }}"
-    body_format: json
-    body: "{{ prowlarr_mam_body_update }}"
-    status_code: [200, 202, 400]
-    timeout: 120 # prowlarr tests the tracker via the vpn on save
-    return_content: true
-  register: prowlarr_mam_update
-
-- name: Update existing TorrentLeech Indexer if config should be enforced
-  when: prowlarr_torrentleech_id != ''
-  uri:
-    url: "http://{{ ansible_host }}:9696/api/v1/indexer/{{ prowlarr_torrentleech_id }}"
-    method: PUT
-    headers:
-      X-Api-Key: "{{ prowlarr_api_key }}"
-    body_format: json
-    body: "{{ prowlarr_torrentleech_body_update }}"
-    status_code: [200, 202, 400]
-    return_content: true
-  register: prowlarr_torrentleech_update
-
-
-
-
+    body: "{{ item.body | combine({'id': prowlarr_match.id}) }}"
+    status_code: [200, 202]
+    timeout: 120
+  changed_when: true
+  when:
+    - item.update | default(true)
+    - prowlarr_match | length > 0
+    - prowlarr_drift | length > 0
+  loop: "{{ arr_prowlarr_resources }}"
+  loop_control:
+    label: "{{ item.endpoint }}/{{ item.body.name }}"
+  vars:
+    prowlarr_match: >-
+      {{ prowlarr_existing[item.endpoint]
+         | selectattr(item.match, 'equalto', item.body[item.match]) | first | default({}) }}
+    # Names of the keys and fields whose values differ. Keys Prowlarr does not
+    # return, and fields it masks, cannot be compared and are skipped.
+    prowlarr_drift: >-
+      {%- set ns = namespace(d=[]) -%}
+      {%- for k, v in item.body.items() if k != 'fields' and k in prowlarr_match
+            and prowlarr_match[k] != v -%}
+        {%- set ns.d = ns.d + [k] -%}
+      {%- endfor -%}
+      {%- for f in item.body.fields | default([]) -%}
+        {%- set cur = prowlarr_match.fields | default([]) | selectattr('name', 'equalto', f.name)
+                      | map(attribute='value') | list -%}
+        {%- if cur and cur[0] != '********' and cur[0] != f.value -%}
+          {%- set ns.d = ns.d + ['fields.' ~ f.name] -%}
+        {%- endif -%}
+      {%- endfor -%}
+      {{ ns.d }}
 
 # Prowlarr keeps sending a cached MAM cookie after it starts getting 403s (e.g.
 # after a VPN exit IP change) and backs the indexer off for up to 24h. Testing

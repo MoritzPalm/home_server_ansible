@@ -1,13 +1,6 @@
-- name: Create config directory for overseerr 
-  file:
-    path: "{{ config_path }}/overseerr"
-    state: directory
-    owner: 1000
-    group: 1000
-    mode: "0750"
-
+---
 - name: Wait for Overseerr to be up
-  uri:
+  ansible.builtin.uri:
     url: "http://{{ ansible_host }}:5055/api/v1/status"
     method: GET
     status_code: 200

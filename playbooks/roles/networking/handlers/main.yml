@@ -1,21 +1,23 @@
 ---
+# compose restart skips services that do not exist yet, so a handler notified
+# on a first run, before the stack is up, is a no-op rather than an error.
 - name: Restart traefik
-  community.docker.docker_container:
-    name: traefik
-    state: started
-    restart: true
-  failed_when: false
+  community.docker.docker_compose_v2:
+    project_src: "{{ compose_root }}/networking"
+    files: networking.yml
+    services: [traefik]
+    state: restarted
 
 - name: Restart crowdsec
-  community.docker.docker_container:
-    name: crowdsec
-    state: started
-    restart: true
-  failed_when: false
+  community.docker.docker_compose_v2:
+    project_src: "{{ compose_root }}/networking"
+    files: networking.yml
+    services: [crowdsec]
+    state: restarted
 
 - name: Restart cloudflared
-  community.docker.docker_container:
-    name: cloudflared
-    state: started
-    restart: true
-  failed_when: false
+  community.docker.docker_compose_v2:
+    project_src: "{{ compose_root }}/networking"
+    files: networking.yml
+    services: [cloudflared]
+    state: restarted

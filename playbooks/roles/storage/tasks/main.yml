@@ -1,3 +1,4 @@
+---
 - name: Backup /etc/fstab once
   ansible.builtin.copy:
     src: /etc/fstab
@@ -5,27 +6,29 @@
     backup: true
     remote_src: true
     force: false
+    mode: "0644"
 
 - name: Install mergerfs
-  apt:
+  ansible.builtin.apt:
     name: mergerfs
     state: present
     update_cache: true
+    cache_valid_time: 3600
 
 - name: Ensure raw disk mountpoints exist
-  file:
+  ansible.builtin.file:
     path: "{{ item.path }}"
     state: directory
     mode: "0755"
   loop: "{{ hdd_mounts }}"
 
 - name: Assert all UUIDs are present
-  command: "blkid -t UUID={{ item.uuid }}"
+  ansible.builtin.command: "blkid -t UUID={{ item.uuid }}"
   register: blkid
   failed_when: false
   changed_when: false
   loop: "{{ hdd_mounts }}"
-  check_mode: no
+  check_mode: false
 
 - name: List block devices when a UUID is missing
   ansible.builtin.command: blkid
@@ -53,7 +56,7 @@
   when: blkid.results | selectattr('rc', 'ne', 0) | list | length > 0
 
 - name: Mount HDDs by UUID and persist in fstab
-  mount:
+  ansible.posix.mount:
     path: "{{ item.path }}"
     src: "UUID={{ item.uuid }}"
     fstype: "{{ item.fstype | default('ext4') }}"
@@ -62,27 +65,26 @@
   loop: "{{ hdd_mounts }}"
 
 - name: Ensure mergerfs mountpoint exists
-  file:
+  ansible.builtin.file:
     path: "{{ mergerfs.mount }}"
     state: directory
     mode: "0755"
 
 - name: Mount mergerfs pool and persist
-  mount:
+  ansible.posix.mount:
     path: "{{ mergerfs.mount }}"
     src: "{{ mergerfs.srcs | join(':') }}"
     fstype: "fuse.mergerfs"
     # include use_ino and reasonable defaults for media workflows
-    opts: "{{ mergerfs.opts | default('defaults,allow_other,use_ino,category.create=mfs,minfreespace=50G,moveonenospc=true,dropcacheonclose=true,fsname=mergerfs') }}"
+    opts: "{{ mergerfs.opts | default(storage_mergerfs_default_opts) }}"
     state: mounted
 
 - name: Verify pool is mounted
-  command: mountpoint -q {{ mergerfs.mount }}
+  ansible.builtin.command: mountpoint -q {{ mergerfs.mount }}
   changed_when: false
 
-
 - name: Ensure backup directory exists on pool
-  file:
+  ansible.builtin.file:
     path: "{{ storage_path }}/backups"
     state: directory
     owner: "{{ admin_user }}"
@@ -90,13 +92,13 @@
     mode: "0700"
 
 - name: Ensure backup bind mount point exists
-  file:
+  ansible.builtin.file:
     path: /mnt/backups
     state: directory
     mode: "0755"
 
 - name: Bind mount backup directory and persist in fstab
-  mount:
+  ansible.posix.mount:
     path: /mnt/backups
     src: "{{ storage_path }}/backups"
     fstype: none
@@ -104,7 +106,7 @@
     state: mounted
 
 - name: Create download directories
-  file:
+  ansible.builtin.file:
     path: "{{ item }}"
     state: directory
     owner: "{{ admin_user }}"
@@ -122,7 +124,7 @@
     - "{{ torrent_path }}/xxx"
 
 - name: Create soulseek download directories
-  file:
+  ansible.builtin.file:
     path: "{{ item }}"
     state: directory
     owner: 1000
@@ -133,9 +135,8 @@
     - "{{ soulseek_path }}/incomplete"
     - "{{ soulseek_path }}/complete"
 
-
 - name: Create media root directory
-  file:
+  ansible.builtin.file:
     path: "{{ media_path }}"
     state: directory
     owner: "{{ admin_user }}"
@@ -143,7 +144,7 @@
     mode: "0775"
 
 - name: Create media library directories
-  file:
+  ansible.builtin.file:
     path: "{{ item }}"
     state: directory
     owner: 1000
@@ -152,7 +153,7 @@
   loop: "{{ media_library_dirs }}"
 
 - name: Enforce 1000:1000 ownership inside media libraries
-  command: >-
+  ansible.builtin.command: >-
     find {{ media_library_dirs | join(' ') }}
     ( ! -user 1000 -o ! -group 1000 )
     -print -exec chown 1000:1000 {} +
@@ -160,7 +161,7 @@
   changed_when: media_library_chown.stdout | length > 0
 
 - name: Ensure media library directories are owner/group writable
-  command: >-
+  ansible.builtin.command: >-
     find {{ media_library_dirs | join(' ') }}
     -type d ! -perm -0770
     -print -exec chmod ug+rwx {} +
@@ -180,7 +181,7 @@
 #
 # On the SSD, not the pool: swapping onto mergerfs/FUSE would be pathological.
 - name: Check whether the ansible-managed swapfile exists
-  stat:
+  ansible.builtin.stat:
     path: "{{ swapfile_path }}"
   register: storage_swapfile
 
@@ -188,20 +189,21 @@
   when: not storage_swapfile.stat.exists
   block:
     - name: Allocate the swapfile
-      command: "fallocate -l {{ swapfile_size }} {{ swapfile_path }}"
+      ansible.builtin.command: "fallocate -l {{ swapfile_size }} {{ swapfile_path }}"
       args:
         creates: "{{ swapfile_path }}"
 
     # Before mkswap: a world-readable swapfile exposes whatever was paged out.
     - name: Restrict swapfile permissions
-      file:
+      ansible.builtin.file:
         path: "{{ swapfile_path }}"
         owner: root
         group: root
         mode: "0600"
 
     - name: Format the swapfile
-      command: "mkswap {{ swapfile_path }}"
+      ansible.builtin.command: "mkswap {{ swapfile_path }}"
+      changed_when: true
 
 - name: Persist the swapfile in fstab
   ansible.posix.mount:
@@ -211,11 +213,14 @@
     opts: sw
     state: present
 
-#- name: Enable the swapfile
-#  command: "swapon {{ swapfile_path }}"
-#  register: storage_swapon
-#  changed_when: storage_swapon.rc == 0
-#  failed_when:
-#    - storage_swapon.rc != 0
-    # Already active is the steady state on every re-run, not an error.
-#    - "'already active' not in storage_swapon.stderr"
+# The fstab entry only takes effect at boot.
+- name: List active swap
+  ansible.builtin.command: swapon --show=NAME --noheadings
+  register: storage_swap_active
+  changed_when: false
+  check_mode: false
+
+- name: Enable the swapfile
+  ansible.builtin.command: "swapon {{ swapfile_path }}"
+  when: swapfile_path not in storage_swap_active.stdout_lines
+  changed_when: true

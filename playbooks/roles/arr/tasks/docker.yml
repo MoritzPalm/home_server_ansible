@@ -1,5 +1,6 @@
-- name: create env file for arr stack
-  copy:
+---
+- name: Create env file for arr stack
+  ansible.builtin.copy:
     dest: "{{ compose_root }}/arr/.env"
     owner: root
     group: docker
@@ -22,10 +23,10 @@
       MOUSEHOLE_ALLOWED_HOSTS={{ tailscale_hostname }}:5010,{{ host_ip }}:5010,mousehole.{{ internal_domain }}
   no_log: true
 
-- name: create yml config file for soulseek
-  copy:
+- name: Create yml config file for soulseek
+  ansible.builtin.copy:
     dest: "{{ config_path }}/slskd/slskd.yml"
-    owner: 1000 
+    owner: 1000
     group: 1000
     mode: "0640"
     content: |
@@ -52,7 +53,7 @@
               #cidr: 129.168.178.0/24
   no_log: true
 
-- name: run arr compose file
+- name: Run arr compose file
   community.docker.docker_compose_v2:
     project_src: "{{ compose_root }}/arr"
     files: "arr.yml"

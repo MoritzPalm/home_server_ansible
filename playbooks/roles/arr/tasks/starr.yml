@@ -1,0 +1,68 @@
+---
+- name: Wait for the *arr apps to be up
+  ansible.builtin.uri:
+    url: "http://{{ ansible_host }}:{{ item.port }}/ping"
+    status_code: 200
+  register: arr_starr_ping
+  retries: 30
+  delay: 2
+  until: arr_starr_ping.status == 200
+  loop: "{{ arr_starr_apps }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Get the *arr root folders
+  ansible.builtin.uri:
+    url: "http://{{ ansible_host }}:{{ item.port }}/api/{{ item.api }}/rootfolder"
+    headers:
+      X-Api-Key: "{{ arr_api_keys[item.name] }}"
+    return_content: true
+  loop: "{{ arr_starr_apps }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: arr_root_folders
+
+# Matched with an optional trailing slash, which some versions append.
+- name: Create missing *arr root folders
+  ansible.builtin.uri:
+    url: "http://{{ ansible_host }}:{{ item.item.port }}/api/{{ item.item.api }}/rootfolder"
+    method: POST
+    headers:
+      X-Api-Key: "{{ arr_api_keys[item.item.name] }}"
+    body_format: json
+    body: "{{ item.item.root_folder }}"
+    status_code: [200, 201]
+  changed_when: true
+  when: >-
+    item.json | selectattr('path', 'match', (item.item.root_folder.path | regex_escape) ~ '/?$')
+    | list | length == 0
+  loop: "{{ arr_root_folders.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+
+- name: Get the *arr download clients
+  ansible.builtin.uri:
+    url: "http://{{ ansible_host }}:{{ item.port }}/api/{{ item.api }}/downloadclient"
+    headers:
+      X-Api-Key: "{{ arr_api_keys[item.name] }}"
+    return_content: true
+  loop: "{{ arr_starr_apps | selectattr('download_client') | list }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: arr_download_clients
+
+- name: Create the qBittorrent download client where missing
+  ansible.builtin.uri:
+    url: "http://{{ ansible_host }}:{{ item.item.port }}/api/{{ item.item.api }}/downloadclient"
+    method: POST
+    headers:
+      X-Api-Key: "{{ arr_api_keys[item.item.name] }}"
+    body_format: json
+    body: "{{ arr_qbittorrent_client }}"
+    status_code: [200, 201]
+  changed_when: true
+  when: >-
+    item.json | selectattr('implementation', 'equalto', 'QBittorrent') | list | length == 0
+  loop: "{{ arr_download_clients.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"

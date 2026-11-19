@@ -7,3 +7,8 @@
 # slots; A1 and B1 are free).
 swapfile_path: /swapfile-ansible
 swapfile_size: 8G
+
+# Used when host_vars mergerfs.opts is unset. mfs puts new files on the member
+# disk with the most free space.
+storage_mergerfs_default_opts: >-
+  defaults,allow_other,use_ino,category.create=mfs,minfreespace=50G,moveonenospc=true,dropcacheonclose=true,fsname=mergerfs

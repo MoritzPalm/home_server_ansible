@@ -1,21 +1,34 @@
-- name: Add Tailscale repo key
-  apt_key:
-    url: "https://pkgs.tailscale.com/stable/{{ ansible_distribution | lower }}/{{ ansible_distribution_release }}.gpg"
-    state: present
-
-- name: Add Tailscale repo
-  apt_repository:
+---
+# The one-line source apt_repository wrote before this role used deb822. apt
+# refuses to update while both exist, because their Signed-By values differ.
+- name: Remove the legacy Tailscale source
+  ansible.builtin.apt_repository:
     repo: "deb https://pkgs.tailscale.com/stable/{{ ansible_distribution | lower }} {{ ansible_distribution_release }} main"
-    state: present
+    state: absent
+    update_cache: false
+
+# The key is scoped to this source rather than trusted for every repository,
+# which is what the deprecated apt_key did.
+- name: Add the Tailscale apt source
+  ansible.builtin.deb822_repository:
+    name: tailscale
+    types: deb
+    uris: "https://pkgs.tailscale.com/stable/{{ ansible_distribution | lower }}"
+    suites: "{{ ansible_distribution_release }}"
+    components: main
+    signed_by: "https://pkgs.tailscale.com/stable/{{ ansible_distribution | lower }}/{{ ansible_distribution_release }}.gpg"
+  register: tailscale_apt_source
 
 - name: Install tailscale
-  apt:
+  ansible.builtin.apt:
     name: tailscale
     state: present
     update_cache: true
+    # deb822_repository does not refresh the cache itself.
+    cache_valid_time: "{{ 0 if tailscale_apt_source is changed else 3600 }}"
 
 - name: Enable and start tailscaled
-  systemd:
+  ansible.builtin.systemd:
     name: tailscaled
     state: started
     enabled: true
@@ -34,32 +47,28 @@
     --ssh=true
     {{ '--advertise-tags=' ~ (tailscale_tags | join(',')) if tailscale_tags | default([]) else '' }}
   environment:
-    TS_AUTHKEY: "{{ tailscale_authkey }}"  # safer than CLI arg
-  when: ts_status.rc != 0 or
-        ('Logged out' in (ts_status.stdout | default(''))) or
-        ('Logged out' in (ts_status.stderr | default('')))
+    TS_AUTHKEY: "{{ tailscale_authkey }}" # safer than CLI arg
+  when: >-
+    ts_status.rc != 0
+    or 'Logged out' in (ts_status.stdout | default(''))
+    or 'Logged out' in (ts_status.stderr | default(''))
   register: ts_up
   # "changed" only when tailscale actually accepts the command
   changed_when: ts_up.rc == 0
   failed_when: ts_up.rc != 0
   no_log: true
 
-
 - name: Check current tailscale funnel status
   ansible.builtin.command: tailscale funnel status
   register: funnel_status
   changed_when: false
   failed_when: false
-  when: inventory_hostname == 'mserver'
   tags:
     - tailscale
 
-
 - name: Ensure tailscale funnel is off
   ansible.builtin.command: tailscale funnel --https=443 off
-  when:
-    - inventory_hostname == 'mserver'
-    - "'Funnel on' in (funnel_status.stdout | default(''))"
+  when: "'Funnel on' in (funnel_status.stdout | default(''))"
   changed_when: true
   tags:
     - tailscale

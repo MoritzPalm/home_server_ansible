@@ -1,5 +1,6 @@
+---
 - name: Create stash config directories
-  file:
+  ansible.builtin.file:
     path: "{{ item }}"
     state: directory
     owner: root

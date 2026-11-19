@@ -1,0 +1,17 @@
+---
+- name: Create the arr stack's config directories
+  ansible.builtin.file:
+    path: "{{ config_path }}/{{ item }}"
+    state: directory
+    owner: 1000
+    group: 1000
+    mode: "0750"
+  loop: "{{ arr_config_dirs }}"
+
+- name: Create the cross-seed links directory
+  ansible.builtin.file:
+    path: "{{ storage_path }}/cross-seed"
+    state: directory
+    owner: 1000
+    group: 1000
+    mode: "0775"

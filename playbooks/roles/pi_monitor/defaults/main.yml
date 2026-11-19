@@ -1,0 +1,9 @@
+---
+# Read from the compose repository on GitHub, where Renovate keeps it pinned to
+# a digest. The live stack is templated here because its port binds to the
+# Pi's tailnet address, which is only known at run time.
+uptime_kuma_compose_url: >-
+  https://raw.githubusercontent.com/MoritzPalm/home_server_compose/{{ compose_branch }}/uptime-kuma/uptime-kuma.yml
+uptime_kuma_image: >-
+  {{ (lookup('ansible.builtin.url', uptime_kuma_compose_url, split_lines=false)
+      | from_yaml).services['uptime-kuma'].image }}

@@ -1,4 +1,6 @@
-- hosts: monitor
+---
+- name: Converge the Pi monitor
+  hosts: monitor
   become: true
 
   pre_tasks:
@@ -29,8 +31,8 @@
       tags: [pi_wireguard, firewall]
 
   roles:
-    - tailscale
-    - geerlingguy.docker
-    - base
-    - pi_monitor
-    - scan_relay
+    - { role: tailscale, tags: [tailscale] }
+    - { role: geerlingguy.docker, tags: [docker-engine] }
+    - { role: base, tags: [base] }
+    - { role: pi_monitor, tags: [pi_monitor] }
+    - { role: scan_relay, tags: [scan_relay] }

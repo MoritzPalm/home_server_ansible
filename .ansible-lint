@@ -1,0 +1,14 @@
+---
+profile: production
+
+exclude_paths:
+  - .ansible/
+  - ../venv/
+  # ansible-vault ciphertext
+  - inventories/host_vars/*/vault.yml
+
+skip_list:
+  # Roles share variables with the inventory and vault by their current names
+  # (authentik_*, cwa_*, kavita_*). Prefixing them is a rename across the
+  # vault for no behavioural gain.
+  - var-naming[no-role-prefix]

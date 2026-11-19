@@ -1,7 +1,8 @@
+---
 # Read from disk rather than taken as a fact from audiobookshelf.yml, so this
 # file still works when run on its own with --tags books-bookbridge.
 - name: Read the audiobookshelf API key
-  slurp:
+  ansible.builtin.slurp:
     src: "{{ audiobookshelf_api_key_file }}"
   register: bookbridge_api_key_raw
   no_log: true
@@ -11,7 +12,7 @@
 # docker.yml has already written the same value, so this is a no-op and the
 # container is left alone.
 - name: Put the audiobookshelf API key into the books env file
-  lineinfile:
+  ansible.builtin.lineinfile:
     path: "{{ compose_root }}/books/.env"
     regexp: "^ABS_API_KEY="
     line: "ABS_API_KEY={{ bookbridge_api_key_raw.content | b64decode | trim }}"
@@ -21,8 +22,9 @@
   register: bookbridge_env_update
   no_log: true
 
+# Inline, not a handler: the health checks below must see the new key.
 - name: Recreate bookbridge with the audiobookshelf API key
-  when: bookbridge_env_update.changed
+  when: bookbridge_env_update.changed  # noqa: no-handler
   community.docker.docker_compose_v2:
     project_src: "{{ compose_root }}/books"
     files: "books.yml"
@@ -32,7 +34,7 @@
     recreate: always
 
 - name: Wait for bookbridge to be up
-  uri:
+  ansible.builtin.uri:
     url: "http://{{ ansible_host }}:5757/"
     method: GET
     status_code: [200, 302]
@@ -46,7 +48,7 @@
 # port, kosync.{{ public_domain }} would expose the admin UI to the internet
 # behind nothing but chain-public.
 - name: Check that the bookbridge kosync listener is separate from its dashboard
-  uri:
+  ansible.builtin.uri:
     url: "http://{{ ansible_host }}:5758/"
     method: GET
     status_code: [200, 302, 404]
@@ -58,7 +60,7 @@
 # Per-reader kosync credentials are per user, so they stay UI work — there is no
 # server-wide setting to template here.
 - name: Show bookbridge device enrolment reminder
-  debug:
+  ansible.builtin.debug:
     msg: >-
       BookBridge dashboard is on http://{{ ansible_host }}:5757 (tailnet only)
       and connected to audiobookshelf. Set per-reader kosync credentials under
