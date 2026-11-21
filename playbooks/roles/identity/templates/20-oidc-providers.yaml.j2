@@ -108,3 +108,15 @@ entries:
       enabled: true
 {% endfor %}
 {% endfor %}
+
+{% for app in authentik_retired_oidc_apps | default([]) %}
+  - model: authentik_core.application
+    state: absent
+    identifiers:
+      slug: {{ app.slug }}-oidc
+
+  - model: authentik_providers_oauth2.oauth2provider
+    state: absent
+    identifiers:
+      name: "{{ app.name }} (OIDC)"
+{% endfor %}

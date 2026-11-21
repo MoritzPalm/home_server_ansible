@@ -56,7 +56,6 @@ oidc_tandoor_secret: "{{ vault_oidc_tandoor_secret }}"
 oidc_immich_secret: "{{ vault_oidc_immich_secret }}"
 oidc_paperless_secret: "{{ vault_oidc_paperless_secret }}"
 oidc_audiobookshelf_secret: "{{ vault_oidc_audiobookshelf_secret }}"
-oidc_kavita_secret: "{{ vault_oidc_kavita_secret }}"
 oidc_shelfarr_secret: "{{ vault_oidc_shelfarr_secret }}"
 oidc_cwa_secret: "{{ vault_oidc_cwa_secret }}"
 

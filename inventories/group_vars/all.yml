@@ -66,9 +66,8 @@ tunnel_hosts:
   authentik: "auth.{{ public_domain }}"
   immich: "photos.{{ public_domain }}"
   audiobookshelf: "listen.{{ public_domain }}"
-  kavita: "read.{{ public_domain }}"
-  shelfarr: "books.{{ public_domain }}"
-  cwa: "library.{{ public_domain }}"
+  shelfarr: "bookrequests.{{ public_domain }}"
+  cwa: "books.{{ public_domain }}"
   # Serves bookbridge's split kosync port only, never its dashboard.
   bookbridge: "kosync.{{ public_domain }}"
 
@@ -78,7 +77,7 @@ tunnel_hosts:
 internal_hosts:
   paperless: "docs.{{ internal_domain }}"
   immich: "immich.{{ internal_domain }}"
-  cwa: "cwa.{{ internal_domain }}"
+  cwa: "books.{{ internal_domain }}"
 
 # Nothing is served over a directly forwarded port any more: every public
 # hostname goes through the outbound-only tunnel. Plex is the sole exception

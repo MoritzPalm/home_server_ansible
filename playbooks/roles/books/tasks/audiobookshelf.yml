@@ -123,7 +123,7 @@
   register: audiobookshelf_libraries
   no_log: true
 
-# Audio only: the ebooks belong to kavita, so there is exactly one progress store
+# Audio only: the ebooks belong to calibre-web-automated, so there is exactly one progress store
 # per format and bookbridge is the only thing that joins them.
 - name: Create the audiobookshelf audiobooks library
   when: >

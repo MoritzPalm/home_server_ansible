@@ -9,6 +9,6 @@ exclude_paths:
 
 skip_list:
   # Roles share variables with the inventory and vault by their current names
-  # (authentik_*, cwa_*, kavita_*). Prefixing them is a rename across the
+  # (authentik_*, cwa_*). Prefixing them is a rename across the
   # vault for no behavioural gain.
   - var-naming[no-role-prefix]

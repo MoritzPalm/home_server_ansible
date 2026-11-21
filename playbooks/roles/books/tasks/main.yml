@@ -17,12 +17,6 @@
     - books
     - books-audiobookshelf
 
-- name: Configure kavita
-  ansible.builtin.import_tasks: kavita.yml
-  tags:
-    - books
-    - books-kavita
-
 - name: Configure bookbridge
   ansible.builtin.import_tasks: bookbridge.yml
   tags:

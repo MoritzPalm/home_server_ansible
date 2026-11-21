@@ -1,11 +1,10 @@
 ---
 audiobookshelf_library_name: Audiobooks
-kavita_library_name: Books
 
 # Audiobookshelf's own scheduled backups: a zip of its database and item
 # metadata under /metadata/backups, which is the absdata bind mount restic
 # snapshots. Off by default in the image; without it restic copies a live SQLite
-# file with no consistent copy to fall back on, unlike the arr apps and kavita,
+# file with no consistent copy to fall back on, unlike the arr apps,
 # which all keep nightly zips. Cron in the container's timezone; 01:30 is before
 # the 02:30 restic run, so each snapshot carries that night's zip. The size cap
 # is in GB and is enforced by refusing the backup, so keep it above the real
@@ -48,7 +47,7 @@ cwa_metadata_providers: >-
 cwa_app_settings:
   config_login_type: 2 # LOGIN_OAUTH
   # Empty: the callback follows the request host, so OIDC works on both the
-  # public and the cwa.<internal_domain> hostnames (both registered in
+  # public and the internal hostnames (both registered in
   # authentik). A pinned host also becomes Flask's FORCE_HOST_FOR_REDIRECTS,
   # which bounced every redirect on the internal hostname to the public one.
   # OIDC login on the bare tailnet port fails; use the local password there.

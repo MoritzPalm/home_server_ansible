@@ -13,7 +13,6 @@
     # from restic, and this holds per-user progress and audiobookshelf's own
     # backups. Renaming it is what gets it into snapshots.
     - "{{ config_path }}/audiobookshelf/absdata"
-    - "{{ config_path }}/kavita"
     - "{{ config_path }}/bookbridge"
     - "{{ cwa_config_dir }}"
 
