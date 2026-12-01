@@ -31,6 +31,12 @@ authentik_proxy_apps:
     groups:
       - family
       - authentik Admins
+  - slug: actual
+    name: Actual
+    host: "actual.{{ internal_domain }}"
+    description: Budget
+    groups:
+      - authentik Admins
 
 # Apps integrated via OIDC rather than forward-auth. Use this for anything with
 # its own login and/or native (non-browser) clients — a mobile app cannot

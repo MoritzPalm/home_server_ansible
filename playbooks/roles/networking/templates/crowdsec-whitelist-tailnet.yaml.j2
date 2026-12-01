@@ -1,0 +1,12 @@
+---
+# Tailscale addresses are never banned. They reach only the *.int routers, which
+# sit behind authentik, and they belong to our own devices. Actual's first load
+# fetches ~100 .sql migration files, which tripped http-crawl-non_statics and
+# http-sensitive-files and locked the owner out (2026-12-01).
+# Tunnel traffic is unaffected: it carries the real public client IP.
+name: local/whitelist-tailnet
+description: "Never ban Tailscale (CGNAT) addresses"
+whitelist:
+  reason: "own tailnet device"
+  cidr:
+    - "100.64.0.0/10"

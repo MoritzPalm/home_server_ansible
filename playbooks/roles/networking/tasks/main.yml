@@ -122,6 +122,16 @@
   notify: Restart crowdsec
   tags: [networking]
 
+- name: Render CrowdSec tailnet whitelist
+  ansible.builtin.template:
+    src: crowdsec-whitelist-tailnet.yaml.j2
+    dest: "{{ crowdsec_config_dir }}/config/parsers/s02-enrich/whitelist-tailnet.yaml"
+    owner: root
+    group: docker
+    mode: "0640"
+  notify: Restart crowdsec
+  tags: [networking]
+
 - name: Render traefik static config
   ansible.builtin.template:
     src: traefik.yml.j2
