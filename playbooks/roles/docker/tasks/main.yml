@@ -1,8 +1,10 @@
-- name: add compose root to git safe directories
-  ansible.builtin.command:
-    cmd: git config --global --add safe.directory '{{ item }}'
-  become: true
-  changed_when: false
+---
+- name: Add compose root to git safe directories
+  community.general.git_config:
+    scope: global
+    name: safe.directory
+    value: "{{ item }}"
+    add_mode: add
   loop:
     - "{{ compose_root }}"
     - "{{ config_path }}"
@@ -17,11 +19,12 @@
     - docker
 
 - name: Widen compose clone refspec to all branches
-  ansible.builtin.command:
-    cmd: git config remote.origin.fetch "+refs/heads/*:refs/remotes/origin/*"
-    chdir: "{{ compose_root }}"
+  community.general.git_config:
+    scope: local
+    repo: "{{ compose_root }}"
+    name: remote.origin.fetch
+    value: "+refs/heads/*:refs/remotes/origin/*"
   when: compose_git.stat.exists
-  changed_when: false
   tags:
     - docker
 
@@ -29,17 +32,17 @@
 #   -e compose_branch=feat/public-ingress
 # and rolled back by simply dropping the flag (default is main). 'force: true'
 # means the flip back is a hard reset, not a merge — no drift to reconcile.
-- name: clone repository containing compose files
+- name: Clone repository containing compose files
   ansible.builtin.git:
-    repo: 'https://github.com/MoritzPalm/home_server_compose.git'
-    dest: '{{ compose_root }}'
+    repo: "https://github.com/MoritzPalm/home_server_compose.git"
+    dest: "{{ compose_root }}"
     accept_newhostkey: true
     version: "{{ compose_branch }}"
     force: true
   tags:
     - docker
 
-- name: warn when deploying a non-default compose branch
+- name: Warn when deploying a non-default compose branch
   ansible.builtin.debug:
     msg: >-
       Deploying compose branch '{{ compose_branch }}' — this is NOT main.

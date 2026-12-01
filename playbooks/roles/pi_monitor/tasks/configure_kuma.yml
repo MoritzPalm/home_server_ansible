@@ -1,3 +1,4 @@
+---
 - name: Configure Uptime Kuma from the controller
   delegate_to: localhost
   become: false
@@ -8,7 +9,6 @@
     # for every monitor, which takes over the 10s default on the Pi's SD card.
     kuma_api_timeout: "{{ kuma_api_timeout_seconds | default(60) }}"
   block:
-
     - name: Create the Uptime Kuma admin account (fresh install only)
       lucasheld.uptime_kuma.setup:
         api_url: "{{ kuma_api_url }}"
@@ -74,7 +74,7 @@
       loop: "{{ monitors }}"
       loop_control:
         label: "{{ item.name }}"
-      no_log: true    # avoid leaking the api_token in loop output
+      no_log: true # avoid leaking the api_token in loop output
 
     - name: Remove monitors for retired services
       lucasheld.uptime_kuma.monitor:
@@ -84,7 +84,7 @@
         name: "{{ item }}"
         state: absent
       loop: "{{ retired_monitors | default([]) }}"
-      no_log: false 
+      no_log: false
 
     # Checks the public path end to end — Cloudflare edge, tunnel, Traefik,
     # app — from off the network, which is the point of running Kuma on the Pi.
@@ -105,7 +105,7 @@
         # 3xx is expected rather than exceptional: forward-auth hosts redirect
         # to authentik and the OIDC apps redirect to their own login. A 404
         # still fails, which is what a missing Traefik router looks like.
-        accepted_statuscodes: ['200-299', '300-399']
+        accepted_statuscodes: ["200-299", "300-399"]
         expiryNotification: true
         notification_names:
           - "Discord"

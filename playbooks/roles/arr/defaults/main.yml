@@ -14,3 +14,210 @@ qbt_book_categories:
 # Uptime Kuma push monitor URL for gluetun-pf-check (query string optional).
 # Empty disables the push; the check still restarts gluetun on its own.
 gluetun_pf_push_url: ""
+
+# The *arr API tasks carry API keys, tracker passwords and the MAM session in
+# their headers, bodies and results. Set false with -e arr_no_log=false to see
+# why one failed.
+arr_no_log: true
+
+# --- *arr wiring ------------------------------------------------------------
+# Owned 1000:1000, created before the stack starts so docker does not create
+# missing bind-mount sources as root.
+arr_config_dirs:
+  - bazarr
+  - cross-seed
+  - gluetun
+  - lidarr
+  - overseerr
+  - prowlarr
+  - qbittorrent
+  - radarr
+  - shelfarr
+  - slskd
+  - sonarr
+  - whisparr
+
+# Apps whose API key Ansible reads from their own config.xml. Lidarr's comes
+# from the vault (lidarr_api_key) instead.
+arr_config_xml_apps: [prowlarr, radarr, sonarr, whisparr]
+
+# The download client the *arr apps hand grabs to. qBittorrent runs in
+# gluetun's network namespace, hence the host.
+arr_qbittorrent_client:
+  name: qBittorrent
+  enable: true
+  protocol: torrent
+  priority: 1
+  removeCompletedDownloads: false
+  removeFailedDownloads: true
+  implementationName: qBittorrent
+  implementation: QBittorrent
+  configContract: QBittorrentSettings
+  fields:
+    - { name: host, value: gluetun }
+    - { name: port, value: 8088 }
+    - { name: useSsl, value: false }
+
+# Root folder and download client per app. Both are created when missing and
+# never updated: the apps attach libraries and history to them.
+arr_starr_apps:
+  - name: radarr
+    port: 7878
+    api: v3
+    root_folder: { path: /data/media/movies }
+    download_client: true
+  - name: sonarr
+    port: 8989
+    api: v3
+    root_folder: { path: /data/media/tv }
+    download_client: true
+  - name: whisparr
+    port: 6969
+    api: v3
+    root_folder: { path: /data/media/xxx }
+    download_client: true
+  - name: lidarr
+    port: 8686
+    api: v1
+    root_folder:
+      name: music
+      path: /data/media/music
+      defaultMetadataProfileId: 1
+      defaultQualityProfileId: 1
+      defaultMonitorOption: all
+      defaultNewItemMonitorOption: all
+      defaultTags: []
+    download_client: false
+
+# Prowlarr resources, matched to what exists by `match`. Missing ones are
+# created. Existing ones are updated only when a value here differs from what
+# Prowlarr reports, so a converged run changes nothing.
+#
+# Prowlarr returns password-type fields as "********", so they cannot be
+# compared: a changed TorrentLeech password reaches Prowlarr only alongside
+# another change, or after deleting the indexer in its UI.
+arr_prowlarr_resources:
+  - endpoint: applications
+    match: implementation
+    body:
+      name: Sonarr
+      implementation: Sonarr
+      configContract: SonarrSettings
+      enable: true
+      syncLevel: fullSync
+      fields:
+        - { name: prowlarrUrl, value: "http://gluetun:9696" }
+        - { name: baseUrl, value: "http://sonarr:8989" }
+        - { name: apiKey, value: "{{ arr_api_keys.sonarr }}" }
+  - endpoint: applications
+    match: implementation
+    body:
+      name: Radarr
+      implementation: Radarr
+      configContract: RadarrSettings
+      enable: true
+      syncLevel: fullSync
+      fields:
+        - { name: prowlarrUrl, value: "http://gluetun:9696" }
+        - { name: baseUrl, value: "http://radarr:7878" }
+        - { name: apiKey, value: "{{ arr_api_keys.radarr }}" }
+  - endpoint: applications
+    match: implementation
+    body:
+      name: Whisparr
+      implementation: Whisparr
+      configContract: WhisparrSettings
+      enable: true
+      syncLevel: fullSync
+      fields:
+        - { name: prowlarrUrl, value: "http://gluetun:9696" }
+        - { name: baseUrl, value: "http://whisparr:6969" }
+        - { name: apiKey, value: "{{ arr_api_keys.whisparr }}" }
+  - endpoint: downloadclient
+    match: implementation
+    update: false
+    body:
+      name: qBittorrent
+      implementation: QBittorrent
+      configContract: QBittorrentSettings
+      enable: true
+      protocol: torrent
+      priority: 1
+      supportsCategories: true
+      categories: []
+      tags: []
+      fields:
+        - { name: host, value: gluetun }
+        - { name: port, value: 8088 }
+        - { name: useSsl, value: false }
+        - { name: urlBase, value: "" }
+        - { name: category, value: prowlarr }
+        - { name: priority, value: 0 }
+        - { name: initialState, value: 0 }
+        - { name: sequentialOrder, value: false }
+        - { name: firstAndLast, value: false }
+        - { name: contentLayout, value: 0 }
+  - endpoint: indexer
+    match: name
+    body:
+      definitionName: "1337x"
+      name: "1337x"
+      enable: true
+      redirect: false
+      implementation: Cardigann
+      configContract: CardigannSettings
+      priority: 50
+      appProfileId: 1
+      fields:
+        - { name: definitionFile, value: "1337x" }
+  - endpoint: indexer
+    match: name
+    body:
+      definitionName: eztv
+      name: EZTV
+      enable: true
+      redirect: false
+      implementation: Cardigann
+      configContract: CardigannSettings
+      priority: 50
+      appProfileId: 1
+      fields:
+        - { name: definitionFile, value: eztv }
+  # redirect stays false so Prowlarr fetches the .torrent itself. Prowlarr is
+  # in gluetun's network namespace and its consumers are not; a redirect would
+  # make them fetch from the host IP, which the IP-locked MAM session rejects.
+  - endpoint: indexer
+    match: name
+    body:
+      definitionName: MyAnonamouse
+      name: MyAnonamouse
+      enable: true
+      redirect: false
+      implementation: MyAnonamouse
+      configContract: MyAnonamouseSettings
+      priority: 10
+      appProfileId: 1
+      fields:
+        - { name: mamId, value: "{{ mam_id }}" }
+  - endpoint: indexer
+    match: name
+    body:
+      definitionName: torrentleech
+      name: TorrentLeech Freeleech
+      enable: true
+      redirect: false
+      implementation: Cardigann
+      configContract: CardigannSettings
+      priority: 2
+      appProfileId: 1
+      fields:
+        - { name: definitionFile, value: torrentleech }
+        - { name: username, value: "{{ torrentleech_username }}" }
+        - { name: password, value: "{{ torrentleech_password }}" }
+        - { name: freeleech, value: true }
+
+# Deleted when present. MyAnonamouse Freeleech duplicated every search against
+# MAM once the full indexer was enabled for automatic search, which risks its
+# rate limiter.
+arr_prowlarr_retired_indexers:
+  - MyAnonamouse Freeleech

@@ -1,3 +1,4 @@
+---
 timezone: Europe/Berlin
 admin_user: moritzpalm
 
@@ -45,19 +46,6 @@ admin_ssh_public_keys:
 
 tailscale_operator: "moritzpalm"
 
-plex_url: "100.78.131.48:32401"
-
-# Plex 1.43 refuses plaintext HTTP from anything but its own loopback ("Request:
-# plaintext connection from <ip> rejected because secure connections are
-# required"), so http://plex:32400 no longer works from another container. Its
-# certificate is valid only for *.<CertificateUUID>.plex.direct, and plex.direct
-# DNS resolves a hyphenated-IP label back to that address — so this is the one
-# URL that both reaches Plex and passes certificate verification.
-#
-# lan_ip, not the container IP: docker assigns the latter dynamically. Resolving
-# it needs public DNS, which is why the address is embedded in the label rather
-# than looked up.
-plex_secure_url: "https://{{ lan_ip | replace('.', '-') }}.{{ plex_certificate_uuid }}.plex.direct:32400"
 
 # --- public ingress -----------------------------------------------------------
 lan_subnet: 192.168.178.0/24
@@ -78,9 +66,8 @@ tunnel_hosts:
   authentik: "auth.{{ public_domain }}"
   immich: "photos.{{ public_domain }}"
   audiobookshelf: "listen.{{ public_domain }}"
-  kavita: "read.{{ public_domain }}"
-  shelfarr: "books.{{ public_domain }}"
-  cwa: "library.{{ public_domain }}"
+  shelfarr: "bookrequests.{{ public_domain }}"
+  cwa: "books.{{ public_domain }}"
   # Serves bookbridge's split kosync port only, never its dashboard.
   bookbridge: "kosync.{{ public_domain }}"
 
@@ -90,7 +77,7 @@ tunnel_hosts:
 internal_hosts:
   paperless: "docs.{{ internal_domain }}"
   immich: "immich.{{ internal_domain }}"
-  cwa: "cwa.{{ internal_domain }}"
+  cwa: "books.{{ internal_domain }}"
 
 # Nothing is served over a directly forwarded port any more: every public
 # hostname goes through the outbound-only tunnel. Plex is the sole exception
@@ -109,21 +96,9 @@ internal_hosts:
 wan_allowed_container_ports:
   - { port: 32400, comment: "Plex direct, no proxy" }
 
-# Hostnames cloudflared accepts and forwards to Traefik's tunnel entrypoint.
-# Anything not listed is refused at the tunnel. 
-cloudflared_ingress_hosts:
-  - "{{ tunnel_hosts.homepage }}"
-  - "{{ tunnel_hosts.authentik }}"
-  - "{{ tunnel_hosts.overseerr }}"
-  - "{{ tunnel_hosts.vikunja }}"
-  - "{{ tunnel_hosts.tandoor }}"
-  - "{{ tunnel_hosts.hevy }}"
-  - "{{ tunnel_hosts.immich }}"
-  - "{{ tunnel_hosts.audiobookshelf }}"
-  - "{{ tunnel_hosts.kavita }}"
-  - "{{ tunnel_hosts.shelfarr }}"
-  - "{{ tunnel_hosts.cwa }}"
-  - "{{ tunnel_hosts.bookbridge }}"
+# Hostnames cloudflared accepts and forwards to Traefik's tunnel entrypoint:
+# every tunnel_hosts entry. Anything else is refused at the tunnel.
+cloudflared_ingress_hosts: "{{ tunnel_hosts.values() | list }}"
 
 # Hosts protected by authentik forward-auth. Each gets an outpost callback
 # router generated in routers.yml. Only for apps with no login of their own;

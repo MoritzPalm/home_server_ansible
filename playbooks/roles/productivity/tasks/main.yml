@@ -1,5 +1,6 @@
+---
 - name: Create vikunja data directories
-  file:
+  ansible.builtin.file:
     path: "{{ item.path }}"
     state: directory
     owner: "{{ item.owner }}"
@@ -13,7 +14,7 @@
     - productivity
 
 - name: Create vikunja config directory
-  file:
+  ansible.builtin.file:
     path: "{{ config_path }}/vikunja"
     state: directory
     owner: "{{ admin_user }}"
@@ -23,14 +24,14 @@
     - productivity
 
 - name: Check vikunja config path
-  stat:
+  ansible.builtin.stat:
     path: "{{ config_path }}/vikunja/config.yml"
   register: vikunja_config_path
   tags:
     - productivity
 
 - name: Remove vikunja config.yml if docker created it as a directory
-  file:
+  ansible.builtin.file:
     path: "{{ config_path }}/vikunja/config.yml"
     state: absent
   when: vikunja_config_path.stat.exists and vikunja_config_path.stat.isdir
@@ -38,7 +39,7 @@
     - productivity
 
 - name: Render vikunja config (declares the OIDC provider)
-  template:
+  ansible.builtin.template:
     src: vikunja-config.yml.j2
     dest: "{{ config_path }}/vikunja/config.yml"
     owner: "1000"
@@ -49,8 +50,8 @@
   tags:
     - productivity
 
-- name: make .env file for productivity stack
-  copy:
+- name: Make .env file for productivity stack
+  ansible.builtin.copy:
     dest: "{{ compose_root }}/productivity/.env"
     owner: root
     group: docker
@@ -67,7 +68,7 @@
   tags:
     - productivity
 
-- name: run productivity compose file
+- name: Run productivity compose file
   community.docker.docker_compose_v2:
     project_src: "{{ compose_root }}/productivity"
     files: productivity.yml

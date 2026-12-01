@@ -1,13 +1,6 @@
-- name: Create storage directory for shelfarr
-  file:
-    path: "{{ config_path }}/shelfarr"
-    state: directory
-    owner: 1000
-    group: 1000
-    mode: "0750"
-
+---
 - name: Wait for shelfarr to be up
-  uri:
+  ansible.builtin.uri:
     url: "http://{{ ansible_host }}:5056/up"
     method: GET
     status_code: 200
@@ -31,7 +24,7 @@
 #   Auto-approve   off for non-admins        (a request otherwise spends MAM ratio
 #                                             without anyone deciding)
 - name: Show shelfarr manual configuration reminder
-  debug:
+  ansible.builtin.debug:
     msg: >-
       Shelfarr is up at http://{{ ansible_host }}:5056 — its settings are UI-only.
       See the comment above this task in roles/arr/tasks/shelfarr.yml for the

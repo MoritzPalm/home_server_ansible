@@ -1,5 +1,6 @@
+---
 - name: Create homepage config directory
-  file:
+  ansible.builtin.file:
     path: "{{ config_path }}/homepage"
     state: directory
     owner: "{{ admin_user }}"
@@ -19,7 +20,7 @@
     - homepage
 
 - name: Create .env file for homepage stack
-  copy:
+  ansible.builtin.copy:
     dest: "{{ compose_root }}/homepage/.env"
     owner: root
     group: docker
@@ -27,12 +28,13 @@
     content: |
       HOST_IP={{ host_ip }}
       LAN_IP={{ lan_ip }}
+      HOST_HOMEPAGE={{ tunnel_hosts.homepage }}
       CONFIG_PATH={{ config_path }}
   tags:
     - homepage
 
 - name: Render homepage docker.yaml
-  template:
+  ansible.builtin.template:
     src: docker.yaml.j2
     dest: "{{ config_path }}/homepage/docker.yaml"
     owner: "{{ admin_user }}"
@@ -42,7 +44,7 @@
     - homepage
 
 - name: Render homepage settings.yaml
-  template:
+  ansible.builtin.template:
     src: settings.yaml.j2
     dest: "{{ config_path }}/homepage/settings.yaml"
     owner: "{{ admin_user }}"
@@ -52,7 +54,7 @@
     - homepage
 
 - name: Render homepage widgets.yaml
-  template:
+  ansible.builtin.template:
     src: widgets.yaml.j2
     dest: "{{ config_path }}/homepage/widgets.yaml"
     owner: "{{ admin_user }}"
@@ -62,7 +64,7 @@
     - homepage
 
 - name: Create empty homepage services.yaml if not present
-  copy:
+  ansible.builtin.copy:
     dest: "{{ config_path }}/homepage/services.yaml"
     content: "[]\n"
     owner: "{{ admin_user }}"
@@ -73,7 +75,7 @@
     - homepage
 
 - name: Create empty homepage bookmarks.yaml if not present
-  copy:
+  ansible.builtin.copy:
     dest: "{{ config_path }}/homepage/bookmarks.yaml"
     content: "[]\n"
     owner: "{{ admin_user }}"

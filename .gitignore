@@ -1,2 +1,5 @@
 .vscode/
 .DS_Store
+
+# ansible-lint and ansible-galaxy cache; roles come from requirements.yml.
+.ansible/

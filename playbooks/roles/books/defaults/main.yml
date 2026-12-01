@@ -1,11 +1,10 @@
 ---
 audiobookshelf_library_name: Audiobooks
-kavita_library_name: Books
 
 # Audiobookshelf's own scheduled backups: a zip of its database and item
 # metadata under /metadata/backups, which is the absdata bind mount restic
 # snapshots. Off by default in the image; without it restic copies a live SQLite
-# file with no consistent copy to fall back on, unlike the arr apps and kavita,
+# file with no consistent copy to fall back on, unlike the arr apps,
 # which all keep nightly zips. Cron in the container's timezone; 01:30 is before
 # the 02:30 restic run, so each snapshot carries that night's zip. The size cap
 # is in GB and is enforced by refusing the backup, so keep it above the real
@@ -30,7 +29,7 @@ cwa_url: "http://{{ ansible_host }}:8083"
 # Created by CWA on first start with the password admin123; cwa.yml replaces it.
 cwa_admin_username: admin
 # Overridden from the vault when set.
-cwa_hardcover_token: "{{hardcover_api_key | default('')}}" 
+cwa_hardcover_token: "{{ hardcover_api_key | default('') }}"
 
 # Role bits from cps/constants.py: download 2, change password 16, edit shelves
 # 64, read in browser 256. No upload, metadata edit or delete for regular users.
@@ -46,9 +45,9 @@ cwa_metadata_providers: >-
 # The 'settings' table in /config/app.db. CWA reads it once at startup, so
 # cwa.yml restarts the container when any value here changes.
 cwa_app_settings:
-  config_login_type: 2  # LOGIN_OAUTH
+  config_login_type: 2 # LOGIN_OAUTH
   # Empty: the callback follows the request host, so OIDC works on both the
-  # public and the cwa.<internal_domain> hostnames (both registered in
+  # public and the internal hostnames (both registered in
   # authentik). A pinned host also becomes Flask's FORCE_HOST_FOR_REDIRECTS,
   # which bounced every redirect on the internal hostname to the public one.
   # OIDC login on the bare tailnet port fails; use the local password there.
@@ -86,9 +85,9 @@ cwa_oauth_provider:
 
 # The 'cwa_settings' table in /config/cwa.db, read fresh by each ingest.
 cwa_settings:
-  cwa_update_notifications: 0  # Renovate owns updates
+  cwa_update_notifications: 0 # Renovate owns updates
   contribute_translations_notifications: 0
-  koreader_sync_enabled: 0  # bookbridge serves kosync
+  koreader_sync_enabled: 0 # bookbridge serves kosync
   # Both keep a copy of every imported epub under /config, which lands on the
   # SSD and in every restic snapshot. Shelfarr's original stays in the torrent
   # folder for as long as it seeds.

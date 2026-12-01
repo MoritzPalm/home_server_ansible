@@ -1,0 +1,6 @@
+---
+- name: Restart cross-seed
+  community.docker.docker_container:
+    name: cross-seed
+    state: started
+    restart: true

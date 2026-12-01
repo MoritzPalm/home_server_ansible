@@ -56,7 +56,6 @@ vault_oidc_tandoor_secret: "CHANGEME"
 vault_oidc_immich_secret: "CHANGEME"
 vault_oidc_paperless_secret: "CHANGEME"
 vault_oidc_audiobookshelf_secret: "CHANGEME"
-vault_oidc_kavita_secret: "CHANGEME"
 vault_oidc_shelfarr_secret: "CHANGEME"
 vault_oidc_cwa_secret: "CHANGEME"
 
@@ -98,6 +97,10 @@ vault_restic_offsite_repo: "sftp:uXXXXXX@uXXXXXX.your-storagebox.de:/backup"
 vault_restic_offsite_env: {}
 # S3 only: GLACIER_IR is the cheapest class restic can use. Empty for B2/sftp.
 vault_restic_offsite_storage_class: ""
+# SFTP backends only. Both empty disables the backup role's ssh key, ssh config
+# and known_hosts management.
+vault_restic_offsite_ssh_host: ""   # e.g. uXXXXXX.your-storagebox.de
+vault_restic_offsite_ssh_user: ""   # e.g. uXXXXXX
 
 # --- books --------------------------------------------------------------------
 # Encrypts the credentials bookbridge stores. Kept out of its data volume on
@@ -105,25 +108,16 @@ vault_restic_offsite_storage_class: ""
 # Generate with: openssl rand -hex 32
 bookbridge_secret_key: "CHANGEME"
 
-# Local admin accounts for audiobookshelf and kavita. These are here, unlike the
+# Local admin account for audiobookshelf. It is here, unlike the
 # vikunja/tandoor/immich admins, because ansible creates them over the API on
-# first run — the same reason vault_paperless_admin_password is.
-#
-# They stay usable after OIDC is enabled and are the way back in when authentik
-# is down: kavita admins can still reach the password form with
-# ?forceShowPassword=true.
+# first run — the same reason vault_paperless_admin_password is. It stays
+# usable after OIDC is enabled and is the way back in when authentik is down.
 #
 # The audiobookshelf API key bookbridge uses is NOT here. It is generated over
 # the API and written to {{ config_path }}/bookbridge/.abs_api_key, because this
 # file is committed to a public repository.
 audiobookshelf_admin_username: "admin"
 audiobookshelf_admin_password: "CHANGEME"
-# Kavita caps the password at 32 characters (RegisterDto StringLength(32)) and
-# requires at least 6. `openssl rand -base64 24` gives exactly 32 and fits;
-# `-base64 32` gives 44 and is rejected at registration.
-kavita_admin_username: "admin"
-kavita_admin_email: "you@example.com"   # must parse as an email; kavita validates it
-kavita_admin_password: "CHANGEME"
 
 # Calibre-Web Automated's local 'admin'. Ansible sets this password on every
 # run, replacing the upstream default of admin123. It stays usable after OIDC is
@@ -139,6 +133,8 @@ cwa_hardcover_token: ""
 # before the playbook run that consumes it. Leave empty once claimed.
 vault_plex_claim: ""
 plex_token: "CHANGEME"          # X-Plex-Token, also used by multi-scrobbler
+# Plex account whose plays multi-scrobbler forwards.
+ms_plex_user: "CHANGEME"
 lidarr_api_key: "CHANGEME"
 
 # --- finance ------------------------------------------------------------------
@@ -161,23 +157,42 @@ fints_banks: []
 #    accounts: { "DE00000000000000000000": "<Actual account id>" }
 
 # --- monitoring ---------------------------------------------------------------
+grafana_admin_user: "admin"
 grafana_admin_password: "CHANGEME"
 alertmanager_discord_token: "CHANGEME"
 # Optional full webhook URL for warning-severity alerts, so they can go to a
 # channel with phone notifications muted. Unset, warnings use the one above.
 # alertmanager_discord_warning_url: "https://discord.com/api/webhooks/ID/TOKEN"
+# The two halves of https://discord.com/api/webhooks/<ID>/<TOKEN>. WUD posts
+# here, and alertmanager does too unless alertmanager_discord_id is set.
+watchtower_discord_id: "CHANGEME"
 watchtower_discord_token: "CHANGEME"
+# Optional: a separate webhook for alertmanager. Unset, it uses the one above.
+# alertmanager_discord_id: "CHANGEME"
 
 # --- downloads / scrobbling ---------------------------------------------------
+# ProtonVPN OpenVPN credentials for gluetun (account page, not the login).
+openvpn_username: "CHANGEME"
 openvpn_password: "CHANGEME"
+# MyAnonamouse session cookie, bound to the VPN egress IP. Seeds Prowlarr's
+# indexer and mousehole, which keeps it fresh afterwards.
+mam_id: "CHANGEME"
+torrentleech_username: "CHANGEME"
 torrentleech_password: "CHANGEME"
+soulseek_username: "CHANGEME"
 soulseek_password: "CHANGEME"
 slskd_api_key: "CHANGEME"
 mousehole_auth_password: "CHANGEME" # generate with: openssl rand -base64 24
 slskd_web_password: "CHANGEME"
 hevy_api_key: "CHANGEME"
+# Two Spotify apps: one for soulsync, one for multi-scrobbler.
+spotify_client_id: "CHANGEME"
 spotify_client_secret: "CHANGEME"
+ms_spotify_client_id: "CHANGEME"
 ms_spotify_client_secret: "CHANGEME"
 listenbrainz_token: "CHANGEME"
 ms_listenbrainz_token: "CHANGEME"
+ms_listenbrainz_user: "CHANGEME"
+# Optional. Empty id leaves the tidal block out of soulsync's config.
+soulsync_tidal_client_id: ""
 soulsync_tidal_client_secret: "CHANGEME"

@@ -1,0 +1,24 @@
+---
+# Settings ansible-lint requires of yamllint, plus a line length that fits the
+# long Jinja expressions in task files.
+extends: default
+
+ignore: |
+  .ansible/
+  venv/
+  inventories/host_vars/*/vault.yml
+
+rules:
+  line-length:
+    max: 160
+  braces:
+    min-spaces-inside: 0
+    max-spaces-inside: 1
+  comments:
+    min-spaces-from-content: 1
+  comments-indentation: false
+  octal-values:
+    forbid-implicit-octal: true
+    forbid-explicit-octal: true
+  truthy:
+    allowed-values: ["true", "false"]

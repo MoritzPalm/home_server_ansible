@@ -1,3 +1,4 @@
+---
 - name: Create Tandoor postgres data directory
   ansible.builtin.file:
     path: "{{ item }}"
@@ -24,8 +25,8 @@
   tags:
     - kitchen
 
-- name: create .env file for kitchen stack
-  copy:
+- name: Create .env file for kitchen stack
+  ansible.builtin.copy:
     dest: "{{ compose_root }}/kitchen/.env"
     owner: root
     group: docker
@@ -48,9 +49,9 @@
       ANTHROPIC_API_KEY={{ anthropic_api_key }}
   no_log: true
   tags:
-      - kitchen
+    - kitchen
 
-- name: run kitchen compose file
+- name: Run kitchen compose file
   community.docker.docker_compose_v2:
     project_src: "{{ compose_root }}/kitchen"
     files: kitchen.yml
@@ -102,6 +103,6 @@
       {{ tandoor_bootstrap.stdout_lines
          | select('match', 'TANDOOR_BOOTSTRAP_RESULT ') | last
          | replace('TANDOOR_BOOTSTRAP_RESULT ', '') | from_json }}
-  when: tandoor_bootstrap is changed
+  when: tandoor_bootstrap is changed  # noqa: no-handler
   tags:
     - kitchen

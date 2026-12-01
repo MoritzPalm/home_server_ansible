@@ -18,6 +18,7 @@
     name: "{{ bootstrap_packages }}"
     state: present
     update_cache: true
+    cache_valid_time: 3600
   tags: [bootstrap]
 
 - name: Create the admin account
@@ -49,56 +50,11 @@
     validate: visudo -cf %s
   tags: [bootstrap]
 
-- name: Add Tailscale repo key
-  ansible.builtin.apt_key:
-    url: "https://pkgs.tailscale.com/stable/{{ ansible_distribution | lower }}/{{ ansible_distribution_release }}.gpg"
-    state: present
-  tags: [bootstrap]
-
-- name: Add Tailscale repo
-  ansible.builtin.apt_repository:
-    repo: "deb https://pkgs.tailscale.com/stable/{{ ansible_distribution | lower }} {{ ansible_distribution_release }} main"
-    state: present
-  tags: [bootstrap]
-
-- name: Install tailscale
-  ansible.builtin.apt:
+# Same role site.yml and pi.yml run, so the two cannot drift. An expired auth
+# key is the usual bootstrap failure; mint a fresh one before running this.
+- name: Install Tailscale and join the tailnet
+  ansible.builtin.import_role:
     name: tailscale
-    state: present
-    update_cache: true
-  tags: [bootstrap]
-
-- name: Enable and start tailscaled
-  ansible.builtin.systemd:
-    name: tailscaled
-    state: started
-    enabled: true
-  tags: [bootstrap]
-
-- name: Check Tailscale status
-  ansible.builtin.command: tailscale status --peers=false
-  register: bootstrap_ts_status
-  changed_when: false
-  failed_when: false
-  tags: [bootstrap]
-
-# An expired auth key is the most common bootstrap failure and the error is
-# unhelpful, so it is called out explicitly here rather than left to the runbook.
-- name: Join the tailnet
-  ansible.builtin.command: >
-    tailscale up
-    --hostname={{ tailscale_hostname }}
-    --operator={{ tailscale_operator }}
-    --ssh=true
-    {{ '--advertise-tags=' ~ (tailscale_tags | join(',')) if tailscale_tags | default([]) else '' }}
-  environment:
-    TS_AUTHKEY: "{{ tailscale_authkey }}"
-  when: bootstrap_ts_status.rc != 0 or
-        ('Logged out' in (bootstrap_ts_status.stdout | default('')))
-  register: bootstrap_ts_up
-  changed_when: bootstrap_ts_up.rc == 0
-  failed_when: bootstrap_ts_up.rc != 0
-  no_log: true
   tags: [bootstrap]
 
 - name: Read the tailnet address

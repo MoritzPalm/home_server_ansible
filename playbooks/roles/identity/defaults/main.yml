@@ -115,19 +115,6 @@ authentik_oidc_apps:
     groups:
       - family
       - authentik Admins
-  # Kavita reads roles from the claim configured in its OIDC settings, which must
-  # be set to 'groups'. A user whose groups do not include kavita's Login role
-  # cannot sign in, so these group names have to line up on the kavita side too.
-  - slug: kavita
-    name: Kavita
-    host: "{{ tunnel_hosts.kavita }}"
-    description: Ebooks
-    secret_env: OIDC_KAVITA_SECRET
-    redirect_uris:
-      - "https://{{ tunnel_hosts.kavita }}/signin-oidc"
-    groups:
-      - family
-      - authentik Admins
   - slug: shelfarr
     name: Shelfarr
     host: "{{ tunnel_hosts.shelfarr }}"
@@ -169,3 +156,9 @@ authentik_oidc_apps:
     groups:
       - family
       - authentik Admins
+
+# OIDC apps removed from the list above. Blueprints never delete what they no
+# longer mention, so these are rendered with state: absent; deleting the
+# application also drops its group bindings. Same name and slug as the old entry.
+authentik_retired_oidc_apps:
+  - { slug: kavita, name: Kavita }

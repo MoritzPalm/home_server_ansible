@@ -1,5 +1,6 @@
-- name: Create config directory for plex 
-  file:
+---
+- name: Create config directory for plex
+  ansible.builtin.file:
     path: "{{ config_path }}/plex"
     state: directory
     owner: 1000

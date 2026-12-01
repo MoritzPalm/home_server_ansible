@@ -1,7 +1,8 @@
 ---
+# compose restart skips services that do not exist yet.
 - name: Restart vikunja
-  community.docker.docker_container:
-    name: vikunja
-    state: started
-    restart: true
-  failed_when: false
+  community.docker.docker_compose_v2:
+    project_src: "{{ compose_root }}/productivity"
+    files: productivity.yml
+    services: [vikunja]
+    state: restarted

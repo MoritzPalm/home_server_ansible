@@ -1,0 +1,30 @@
+---
+- name: Wait for the *arr config.xml files to be written
+  ansible.builtin.wait_for:
+    path: "{{ config_path }}/{{ item }}/config.xml"
+    state: present
+    timeout: 120
+  loop: "{{ arr_config_xml_apps }}"
+
+- name: Read the *arr config.xml files
+  ansible.builtin.slurp:
+    src: "{{ config_path }}/{{ item }}/config.xml"
+  loop: "{{ arr_config_xml_apps }}"
+  register: arr_config_xml
+
+# No regex backreference: the substitution is spelled out with replace().
+- name: Collect the *arr API keys
+  ansible.builtin.set_fact:
+    arr_api_keys: >-
+      {{ dict(arr_config_xml.results | map(attribute='item')
+              | zip(arr_config_xml.results | map(attribute='content') | map('b64decode')
+                    | map('regex_search', '<ApiKey>[^<]+</ApiKey>') | map('default', '', true)
+                    | map('replace', '<ApiKey>', '') | map('replace', '</ApiKey>', '')))
+         | combine({'lidarr': lidarr_api_key}) }}
+
+- name: Ensure every API key was found
+  ansible.builtin.assert:
+    that: arr_api_keys[item] | length > 0
+    fail_msg: "No API key for {{ item }} in its config.xml or the vault."
+    quiet: true
+  loop: "{{ arr_config_xml_apps + ['lidarr'] }}"

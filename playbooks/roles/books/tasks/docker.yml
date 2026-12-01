@@ -1,5 +1,6 @@
+---
 - name: Ensure books stack secrets are set
-  assert:
+  ansible.builtin.assert:
     that:
       - bookbridge_secret_key is defined
       - bookbridge_secret_key | length >= 32
@@ -13,19 +14,19 @@
 # restarts the container once. Reading it back on later runs is what keeps the
 # .env stable instead of rewriting and restarting on every play.
 - name: Check for a stored audiobookshelf API key
-  stat:
+  ansible.builtin.stat:
     path: "{{ audiobookshelf_api_key_file }}"
   register: books_stored_api_key
 
 - name: Read the stored audiobookshelf API key
   when: books_stored_api_key.stat.exists
-  slurp:
+  ansible.builtin.slurp:
     src: "{{ audiobookshelf_api_key_file }}"
   register: books_stored_api_key_raw
   no_log: true
 
 - name: Record the audiobookshelf API key currently on disk
-  set_fact:
+  ansible.builtin.set_fact:
     books_env_api_key: >-
       {{
         books_stored_api_key.stat.exists
@@ -33,8 +34,8 @@
       }}
   no_log: true
 
-- name: create env file for books stack
-  copy:
+- name: Create env file for books stack
+  ansible.builtin.copy:
     dest: "{{ compose_root }}/books/.env"
     owner: root
     group: docker
@@ -43,10 +44,8 @@
       HOST_IP={{ host_ip }}
       INTERNAL_DOMAIN={{ internal_domain }}
       HOST_AUDIOBOOKSHELF={{ tunnel_hosts.audiobookshelf }}
-      HOST_KAVITA={{ tunnel_hosts.kavita }}
       HOST_BOOKBRIDGE={{ tunnel_hosts.bookbridge }}
       HOST_CWA={{ tunnel_hosts.cwa }}
-      INTERNAL_DOMAIN={{ internal_domain }}
       CONFIG_PATH={{ config_path }}
       MEDIA_PATH={{ media_path }}
       DOWNLOADS_PATH={{ downloads_path }}
@@ -55,7 +54,7 @@
       CWA_HARDCOVER_TOKEN={{ cwa_hardcover_token }}
   no_log: true
 
-- name: run books compose file
+- name: Run books compose file
   community.docker.docker_compose_v2:
     project_src: "{{ compose_root }}/books"
     files: "books.yml"

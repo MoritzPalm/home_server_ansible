@@ -1,3 +1,4 @@
+---
 - name: Get the Pi's tailnet address
   ansible.builtin.command: tailscale ip -4
   register: pi_tailscale_ip_raw
@@ -28,6 +29,19 @@
     owner: root
     group: root
     mode: "0755"
+  tags:
+    - pi_monitor
+
+# 2.x migrates the database on first start and cannot be configured by the
+# lucasheld.uptime_kuma collection, so a 2.x pin must never reach the Pi.
+- name: Assert the Uptime Kuma image is a digest-pinned 1.x
+  ansible.builtin.assert:
+    that:
+      - uptime_kuma_image is match('louislam/uptime-kuma:1[.-]')
+      - "'@sha256:' in uptime_kuma_image"
+    fail_msg: >-
+      {{ uptime_kuma_compose_url }} has image '{{ uptime_kuma_image }}'.
+      It must be a digest-pinned 1.x tag.
   tags:
     - pi_monitor
 
@@ -79,6 +93,7 @@
         name: "{{ pi_script.apt_packages }}"
         state: present
         update_cache: true
+        cache_valid_time: 3600
       when: pi_script.apt_packages is defined
 
     - name: Install Python deps for the script into its venv

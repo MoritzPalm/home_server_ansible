@@ -5,7 +5,8 @@
 #     -e bootstrap_ip=192.168.178.35 -e bootstrap_ssh_user=ubuntu
 #
 # See docs/runbooks/03-ssd-failure.md.
-- hosts: mserver
+- name: Bootstrap a fresh mserver
+  hosts: mserver
   become: true
   gather_facts: true
   vars:

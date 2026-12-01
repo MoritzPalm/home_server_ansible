@@ -1,11 +1,13 @@
+---
 - name: Restart fail2ban
-  service:
+  ansible.builtin.service:
     name: fail2ban
     state: restarted
 
 # Validate the SSH config before touching the service.
 - name: Validate sshd config
   ansible.builtin.command: sshd -t
+  changed_when: false
   listen: Validate & Restart ssh
 
 # Only if validation passes, restart ssh.

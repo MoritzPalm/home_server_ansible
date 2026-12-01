@@ -15,6 +15,7 @@
     name: [samba, curl]
     state: present
     update_cache: true
+    cache_valid_time: 3600
   tags: [scan_relay]
 
 # No login shell and no home: the account exists only to own the share and run

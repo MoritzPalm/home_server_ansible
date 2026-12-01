@@ -1,80 +1,47 @@
-- name: Configure bazarr
-  ansible.builtin.import_tasks: bazarr.yml
-  tags:
-    - arr
-    - arr-bazarr
+---
+- name: Create config directories
+  ansible.builtin.import_tasks: config_dirs.yml
+  tags: [arr, arr-config]
 
-- name: deploy arr docker stack
+- name: Deploy the arr docker stack
   ansible.builtin.import_tasks: docker.yml
-  tags:
-    - arr
-    - arr-docker
+  tags: [arr, arr-docker]
 
 - name: Configure Shelfarr
   ansible.builtin.import_tasks: shelfarr.yml
-  tags:
-    - arr
-    - arr-shelfarr
+  tags: [arr, arr-shelfarr]
 
 - name: Configure gluetun
   ansible.builtin.import_tasks: gluetun.yml
-  tags:
-    - arr
-    - arr-gluetun
+  tags: [arr, arr-gluetun]
 
-- name: Configure Lidarr
-  ansible.builtin.import_tasks: lidarr.yml
-  tags:
-    - arr
-    - arr-lidarr
-
-- name: Configure overseerr
+- name: Configure Overseerr
   ansible.builtin.import_tasks: overseerr.yml
-  tags:
-    - arr
-    - arr-overseerr
+  no_log: "{{ arr_no_log }}"
+  tags: [arr, arr-overseerr]
+
+- name: Configure qBittorrent
+  ansible.builtin.import_tasks: qbittorrent.yml
+  tags: [arr, arr-qbittorrent]
+
+# Every task from here on needs the API keys.
+- name: Read the *arr API keys
+  ansible.builtin.import_tasks: api_keys.yml
+  no_log: "{{ arr_no_log }}"
+  tags: [arr, arr-starr, arr-prowlarr, arr-cross-seed]
+
+# Before Prowlarr: adding an app there tests that the app answers.
+- name: Configure the *arr apps' root folders and download clients
+  ansible.builtin.import_tasks: starr.yml
+  no_log: "{{ arr_no_log }}"
+  tags: [arr, arr-starr]
 
 - name: Configure Prowlarr
   ansible.builtin.import_tasks: prowlarr.yml
-  tags:
-    - arr
-    - arr-prowlarr
-
-- name: Configure qbittorrent
-  ansible.builtin.import_tasks: qbittorrent.yml
-  tags:
-    - arr
-    - arr-qbittorrent
-
-- name: Configure Radarr
-  ansible.builtin.import_tasks: radarr.yml
-  tags:
-    - arr
-    - arr-radarr
-
-- name: Configure slskd
-  ansible.builtin.import_tasks: slskd.yml
-  tags:
-    - arr
-    - arr-slskd
-
-- name: Configure Sonarr
-  ansible.builtin.import_tasks: sonarr.yml
-  tags:
-    - arr
-    - arr-sonarr
-
-- name: Configure Whisparr
-  ansible.builtin.import_tasks: whisparr.yml
-  tags:
-    - arr
-    - arr-whisparr
+  no_log: "{{ arr_no_log }}"
+  tags: [arr, arr-prowlarr]
 
 - name: Configure cross-seed
   ansible.builtin.import_tasks: cross-seed.yml
-  tags:
-    - arr
-    - arr-cross-seed
-
-
-
+  no_log: "{{ arr_no_log }}"
+  tags: [arr, arr-cross-seed]

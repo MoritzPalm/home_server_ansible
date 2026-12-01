@@ -78,8 +78,8 @@ backup_paths:
   # irreplaceable as the SQLite databases above. Found missing 2026-10-29 while
   # planning the first restore drill: a restored Tandoor had every recipe and no
   # pictures.
-  - "{{ media_path }}/recipes/mediafiles"   # tandoor recipe images
-  - "{{ database_dir }}/vikunja-files"      # vikunja task attachments
+  - "{{ media_path }}/recipes/mediafiles" # tandoor recipe images
+  - "{{ database_dir }}/vikunja-files" # vikunja task attachments
 
   # soulsync: the key that encrypts its stored credentials, and the listening
   # history. Its music_library.db is excluded below.
@@ -106,8 +106,8 @@ backup_excludes:
   - "{{ config_path }}/plex/Library/Application Support/Plex Media Server/Cache"
 
   # Derived data, any app, any depth.
-  - "**/MediaCover"       # *arr artwork — lidarr's alone is 3.5 GB
-  - "**/generated"        # stash previews and sprites
+  - "**/MediaCover" # *arr artwork — lidarr's alone is 3.5 GB
+  - "**/generated" # stash previews and sprites
   - "**/[Cc]ache"
   # Matches at any depth, which is why audiobookshelf's /metadata mount is backed
   # by a host directory called absdata: it holds reading progress and ABS's own

@@ -1,0 +1,26 @@
+---
+name: lint
+
+"on":
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # Same ansible bundle as the local venv, so lint results match.
+      - run: pip install "ansible==10.7.0" ansible-lint yamllint
+      - run: ansible-galaxy install -r requirements.yml
+      - run: yamllint -s .
+      # The vault is not decrypted here; no task needs its values to lint.
+      - run: ansible-lint
+        env:
+          ANSIBLE_ASK_VAULT_PASS: "false"

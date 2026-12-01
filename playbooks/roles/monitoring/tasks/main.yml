@@ -1,7 +1,8 @@
+---
 # --- Prometheus ---
 
 - name: Ensure prometheus config directories exist
-  file:
+  ansible.builtin.file:
     path: "{{ item }}"
     state: directory
     owner: "65534"
@@ -14,7 +15,7 @@
     - monitoring
 
 - name: Ensure prometheus database directory exists
-  file:
+  ansible.builtin.file:
     path: "{{ database_dir }}/prometheus"
     state: directory
     owner: "65534"
@@ -24,7 +25,7 @@
     - monitoring
 
 - name: Render prometheus config
-  template:
+  ansible.builtin.template:
     src: prometheus.yml.j2
     dest: "{{ config_path }}/prometheus/prometheus.yml"
     owner: "65534"
@@ -35,7 +36,7 @@
     - monitoring
 
 - name: Render prometheus alert rules
-  template:
+  ansible.builtin.template:
     src: prometheus-alerts.yml.j2
     dest: "{{ config_path }}/prometheus/rules/alerts.yml"
     owner: "65534"
@@ -48,7 +49,7 @@
 # --- Alertmanager ---
 
 - name: Ensure alertmanager config directory exists
-  file:
+  ansible.builtin.file:
     path: "{{ config_path }}/alertmanager"
     state: directory
     owner: "65534"
@@ -58,7 +59,7 @@
     - monitoring
 
 - name: Render alertmanager config
-  template:
+  ansible.builtin.template:
     src: alertmanager.yml.j2
     dest: "{{ config_path }}/alertmanager/config.yml"
     owner: "65534"
@@ -71,7 +72,7 @@
 # --- Loki ---
 
 - name: Ensure loki config directory exists
-  file:
+  ansible.builtin.file:
     path: "{{ config_path }}/loki"
     state: directory
     owner: "10001"
@@ -81,7 +82,7 @@
     - monitoring
 
 - name: Ensure loki data directory exists
-  file:
+  ansible.builtin.file:
     path: "{{ database_dir }}/loki"
     state: directory
     owner: "10001"
@@ -91,7 +92,7 @@
     - monitoring
 
 - name: Render loki config
-  template:
+  ansible.builtin.template:
     src: loki.yml.j2
     dest: "{{ config_path }}/loki/loki.yml"
     owner: "10001"
@@ -104,7 +105,7 @@
 # --- Promtail ---
 
 - name: Ensure promtail config directory exists
-  file:
+  ansible.builtin.file:
     path: "{{ config_path }}/promtail"
     state: directory
     owner: "root"
@@ -114,7 +115,7 @@
     - monitoring
 
 - name: Ensure promtail positions directory exists
-  file:
+  ansible.builtin.file:
     path: "{{ database_dir }}/promtail"
     state: directory
     owner: "root"
@@ -124,7 +125,7 @@
     - monitoring
 
 - name: Render promtail config
-  template:
+  ansible.builtin.template:
     src: promtail.yml.j2
     dest: "{{ config_path }}/promtail/promtail.yml"
     owner: "root"
@@ -137,7 +138,7 @@
 # --- Grafana ---
 
 - name: Ensure grafana directories exist
-  file:
+  ansible.builtin.file:
     path: "{{ item }}"
     state: directory
     owner: "472"
@@ -152,7 +153,7 @@
     - monitoring
 
 - name: Ensure grafana database directory exists
-  file:
+  ansible.builtin.file:
     path: "{{ database_dir }}/grafana"
     state: directory
     owner: "472"
@@ -162,7 +163,7 @@
     - monitoring
 
 - name: Render grafana datasource provisioning
-  template:
+  ansible.builtin.template:
     src: grafana-datasources.yml.j2
     dest: "{{ config_path }}/grafana/provisioning/datasources/datasources.yml"
     owner: "472"
@@ -173,7 +174,7 @@
     - monitoring
 
 - name: Render grafana dashboard provider config
-  template:
+  ansible.builtin.template:
     src: grafana-dashboard-provider.yml.j2
     dest: "{{ config_path }}/grafana/provisioning/dashboards/provider.yml"
     owner: "472"
@@ -183,7 +184,7 @@
     - monitoring
 
 - name: Render storage overview dashboard
-  template:
+  ansible.builtin.template:
     src: grafana-storage-dashboard.json.j2
     dest: "{{ config_path }}/grafana/provisioning/dashboards/storage.json"
     owner: "472"
@@ -193,7 +194,7 @@
     - monitoring
 
 - name: Render container logs dashboard
-  template:
+  ansible.builtin.template:
     src: grafana-logs-dashboard.json.j2
     dest: "{{ config_path }}/grafana/provisioning/dashboards/logs.json"
     owner: "472"
@@ -203,7 +204,7 @@
     - monitoring
 
 - name: Render server overview dashboard
-  template:
+  ansible.builtin.template:
     src: grafana-overview-dashboard.json.j2
     dest: "{{ config_path }}/grafana/provisioning/dashboards/overview.json"
     owner: "472"
@@ -213,7 +214,7 @@
     - monitoring
 
 - name: Render containers dashboard
-  template:
+  ansible.builtin.template:
     src: grafana-containers-dashboard.json.j2
     dest: "{{ config_path }}/grafana/provisioning/dashboards/containers.json"
     owner: "472"
@@ -223,7 +224,7 @@
     - monitoring
 
 - name: Render ingress dashboard
-  template:
+  ansible.builtin.template:
     src: grafana-ingress-dashboard.json.j2
     dest: "{{ config_path }}/grafana/provisioning/dashboards/ingress.json"
     owner: "472"
@@ -235,7 +236,7 @@
 # --- .env ---
 
 - name: Create .env file for monitoring stack
-  copy:
+  ansible.builtin.copy:
     dest: "{{ compose_root }}/monitoring/.env"
     owner: root
     group: docker
@@ -263,13 +264,12 @@
   community.docker.docker_compose_v2:
     project_src: "{{ compose_root }}/monitoring"
     files: monitoring.yml
-    remove_orphans: true  # clean up containers removed from the compose file (e.g. watchtower)
+    remove_orphans: true # clean up containers removed from the compose file (e.g. watchtower)
   tags:
     - monitoring
 
-
 - name: Wait for Grafana to be up
-  uri:
+  ansible.builtin.uri:
     url: "http://{{ ansible_host }}:3000/api/health"
     method: GET
     status_code: 200
@@ -351,7 +351,8 @@
 
 - name: Publish container health metrics now
   ansible.builtin.command: /usr/local/bin/container-health-metrics
-  changed_when: true
+  # Refreshes a metrics file the timer also writes; nothing is configured.
+  changed_when: false
   tags:
     - monitoring
 
@@ -412,6 +413,7 @@
 
 - name: Publish reboot-required metrics now
   ansible.builtin.command: /usr/local/bin/reboot-required-metrics
-  changed_when: true
+  # Refreshes a metrics file the timer also writes; nothing is configured.
+  changed_when: false
   tags:
     - monitoring

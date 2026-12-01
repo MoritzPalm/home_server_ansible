@@ -137,18 +137,20 @@
     # "-m tcp" is spelled out because `iptables -S` prints that inferred form,
     # and the idempotence check below compares against its output. Omitting it
     # makes every run flush and rebuild the chain.
-    wan_port_rules_v4: "{{ wan_allowed_container_ports
-      | map(attribute='port')
-      | map('string')
-      | map('regex_replace', '^', '-i ' ~ wan_if ~ ' -p tcp -m tcp --dport ')
-      | map('regex_replace', '$', ' -j RETURN')
-      | list }}"
-    wan_port_rules_v6: "{{ wan_allowed_container_ports
-      | map(attribute='port')
-      | map('string')
-      | map('regex_replace', '^', '-i ' ~ wan_if_v6 ~ ' -p tcp -m tcp --dport ')
-      | map('regex_replace', '$', ' -j RETURN')
-      | list }}"
+    wan_port_rules_v4: >-
+      {{ wan_allowed_container_ports
+         | map(attribute='port')
+         | map('string')
+         | map('regex_replace', '^', '-i ' ~ wan_if ~ ' -p tcp -m tcp --dport ')
+         | map('regex_replace', '$', ' -j RETURN')
+         | list }}
+    wan_port_rules_v6: >-
+      {{ wan_allowed_container_ports
+         | map(attribute='port')
+         | map('string')
+         | map('regex_replace', '^', '-i ' ~ wan_if_v6 ~ ' -p tcp -m tcp --dport ')
+         | map('regex_replace', '$', ' -j RETURN')
+         | list }}
   tags: [firewall]
 
 - name: Read current DOCKER-USER chain
@@ -188,9 +190,11 @@
       {% for rule in item.rules %}
       {{ item.cmd }} -A DOCKER-USER {{ rule }}
       {% endfor %}
+  changed_when: true
   when:
     - firewall_docker_user_enabled
-    - (item.current.stdout_lines | default([]) | reject('search', '^-N ') | list)
+    - >-
+      (item.current.stdout_lines | default([]) | reject('search', '^-N ') | list)
       != (item.rules | map('regex_replace', '^(.*)$', '-A DOCKER-USER \\1') | list)
   loop:
     - cmd: iptables
@@ -226,6 +230,7 @@
 
 - name: Tear down DOCKER-USER ruleset (rollback path)
   ansible.builtin.command: "{{ item }} -F DOCKER-USER"
+  changed_when: true
   when: not firewall_docker_user_enabled
   loop: [iptables, ip6tables]
   tags: [firewall, never]

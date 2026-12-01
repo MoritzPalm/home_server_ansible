@@ -1,11 +1,4 @@
-- name: Create config directory for gluetun 
-  file:
-    path: "{{ config_path }}/gluetun"
-    state: directory
-    owner: 1000
-    group: 1000
-    mode: "0750"
-
+---
 # Trackers test connectability on the VPN egress IP. The forwarded port can stop
 # answering there while gluetun stays healthy (dead mapping, or a server that
 # forwards on a different IP), so check it from outside and recover.

@@ -1,3 +1,4 @@
+---
 - name: Configure jellyfin
   ansible.builtin.import_tasks: jellyfin.yml
   tags:
@@ -66,7 +67,7 @@
   tags: [media]
 
 - name: Create .env file for media stack
-  copy:
+  ansible.builtin.copy:
     dest: "{{ compose_root }}/media/.env"
     owner: root
     group: docker
@@ -75,7 +76,6 @@
       HOST_IP={{ host_ip }}
       INTERNAL_DOMAIN={{ internal_domain }}
       LAN_IP={{ lan_ip }}
-      INTERNAL_DOMAIN={{ internal_domain }}
       HOST_IMMICH={{ tunnel_hosts.immich }}
       PLEX_CLAIM={{ plex_claim }}
       MEDIA_PATH={{ media_path }}
