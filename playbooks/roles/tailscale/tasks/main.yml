@@ -1,11 +1,29 @@
 ---
-# The one-line source apt_repository wrote before this role used deb822. apt
-# refuses to update while both exist, because their Signed-By values differ.
-- name: Remove the legacy Tailscale source
-  ansible.builtin.apt_repository:
-    repo: "deb https://pkgs.tailscale.com/stable/{{ ansible_distribution | lower }} {{ ansible_distribution_release }} main"
+# One-line sources from before this role used deb822: the ones apt_repository
+# wrote, and tailscale.list from Tailscale's install script, which carries
+# [signed-by=/usr/share/keyrings/tailscale-archive-keyring.gpg]. apt refuses to
+# read its sources while one of these sits beside the deb822 source, because
+# their Signed-By values differ. Matched by content, since a repo-line match
+# misses lines that carry options.
+- name: Find legacy Tailscale sources
+  ansible.builtin.find:
+    paths: /etc/apt/sources.list.d
+    patterns: "*.list"
+    contains: '^\s*deb\b.*pkgs\.tailscale\.com'
+  register: tailscale_legacy_sources
+
+- name: Remove legacy Tailscale sources
+  ansible.builtin.file:
+    path: "{{ item.path }}"
     state: absent
-    update_cache: false
+  loop: "{{ tailscale_legacy_sources.files }}"
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Remove the install script's Tailscale keyring
+  ansible.builtin.file:
+    path: /usr/share/keyrings/tailscale-archive-keyring.gpg
+    state: absent
 
 # The key is scoped to this source rather than trusted for every repository,
 # which is what the deprecated apt_key did.

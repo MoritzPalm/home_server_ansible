@@ -8,6 +8,15 @@
 swapfile_path: /swapfile-ansible
 swapfile_size: 8G
 
+# zswap keeps a compressed pool of swapped-out pages in RAM ahead of the swap
+# devices, so a page coming back is decompressed instead of read from disk.
+# The kernel ships it disabled with lzo/zbud. zstd compresses tighter, and
+# zsmalloc packs pages more densely than zbud.
+storage_zswap_compressor: zstd
+storage_zswap_zpool: zsmalloc
+# Percent of RAM the compressed pool may use before pages go to disk.
+storage_zswap_max_pool_percent: 25
+
 # Used when host_vars mergerfs.opts is unset. mfs puts new files on the member
 # disk with the most free space.
 storage_mergerfs_default_opts: >-

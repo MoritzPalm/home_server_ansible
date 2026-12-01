@@ -224,3 +224,22 @@
   ansible.builtin.command: "swapon {{ swapfile_path }}"
   when: swapfile_path not in storage_swap_active.stdout_lines
   changed_when: true
+
+# --- zswap --------------------------------------------------------------------
+# A tmpfiles.d rule rather than kernel parameters: it is applied at boot and
+# can be applied live, with no GRUB change or reboot. zstd is a module; writing
+# the compressor parameter loads it on demand.
+- name: Configure zswap
+  ansible.builtin.copy:
+    dest: /etc/tmpfiles.d/zswap.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Managed by ansible (storage role).
+      w /sys/module/zswap/parameters/compressor       - - - - {{ storage_zswap_compressor }}
+      w /sys/module/zswap/parameters/zpool            - - - - {{ storage_zswap_zpool }}
+      w /sys/module/zswap/parameters/max_pool_percent - - - - {{ storage_zswap_max_pool_percent }}
+      w /sys/module/zswap/parameters/enabled          - - - - Y
+  notify: Apply zswap settings
+  tags: [zswap]

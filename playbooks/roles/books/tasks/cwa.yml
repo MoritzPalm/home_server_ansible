@@ -122,5 +122,5 @@
       {{ cwa_url }} (local admin '{{ cwa_admin_username }}'). New books arrive via
       {{ cwa_ingest_dir }}: point Shelfarr's ebook path at
       /data/downloads/cwa-ingest. OPDS for KOReader is
-      https://{{ tunnel_hosts.cwa }}/opds and needs a password set under the
-      user's profile.
+      https://{{ internal_hosts.cwa }}/opds, tailnet only, and needs a password
+      set under the user's profile.
