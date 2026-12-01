@@ -155,6 +155,13 @@ fints_banks: []
 #    pin: "CHANGEME"
 #    server: "https://banking-by4.s-fints-pt-by.de/fints30"
 #    accounts: { "DE00000000000000000000": "<Actual account id>" }
+#  # Hanseatic card through its web portal API (not FinTS). user/pin are the
+#  # meine.hanseaticbank.de login; the account number is listed by setup.
+#  - name: hanseatic
+#    type: hanseatic
+#    user: "CHANGEME"
+#    pin: "CHANGEME"
+#    accounts: { "<card account number>": "<Actual account id>" }
 
 # --- monitoring ---------------------------------------------------------------
 grafana_admin_user: "admin"
