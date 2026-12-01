@@ -141,6 +141,25 @@ vault_plex_claim: ""
 plex_token: "CHANGEME"          # X-Plex-Token, also used by multi-scrobbler
 lidarr_api_key: "CHANGEME"
 
+# --- finance ------------------------------------------------------------------
+# Actual's login password (set on first visit to actual.int) — also how
+# actual-http-api signs in.
+actual_server_password: "CHANGEME"
+# Shared secret between fints-sync and actual-http-api: openssl rand -hex 32
+actual_api_key: "CHANGEME"
+# Not secret, but kept beside the bank list: Settings → Advanced → Sync ID.
+actual_sync_id: ""
+# Assigned by the Deutsche Kreditwirtschaft after registering (free, ~2 weeks).
+fints_product_id: ""
+# FinTS logins. Bank PINs: this vault is the only place they exist in the repo.
+fints_banks: []
+#  - name: sparkasse
+#    blz: "75050000"
+#    user: "CHANGEME"
+#    pin: "CHANGEME"
+#    server: "https://banking-by1.s-fints-pt-by.de/fints30"
+#    accounts: { "DE00000000000000000000": "<Actual account id>" }
+
 # --- monitoring ---------------------------------------------------------------
 grafana_admin_password: "CHANGEME"
 alertmanager_discord_token: "CHANGEME"

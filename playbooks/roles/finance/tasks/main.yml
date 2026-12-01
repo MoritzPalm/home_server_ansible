@@ -1,0 +1,62 @@
+---
+- name: Assert finance secrets are vaulted
+  ansible.builtin.assert:
+    that:
+      - actual_server_password is defined and actual_server_password | length > 0
+      - actual_api_key is defined and actual_api_key | length > 0
+    fail_msg: actual_server_password and actual_api_key must be set in inventories/host_vars/mserver/vault.yml
+  tags:
+    - finance
+
+- name: Create finance directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ compose_root }}/finance", owner: root, mode: "0755" }
+    # actual-server runs as root
+    - { path: "{{ config_path }}/actual", owner: root, mode: "0700" }
+    # uid of the fints-sync image; holds bank PINs
+    - { path: "{{ config_path }}/fints-sync", owner: "10001", mode: "0700" }
+  tags:
+    - finance
+
+- name: Render fints-sync bank config
+  ansible.builtin.copy:
+    dest: "{{ config_path }}/fints-sync/banks.json"
+    owner: "10001"
+    mode: "0600"
+    content: "{{ {'banks': fints_banks} | to_nice_json }}"
+  no_log: true
+  tags:
+    - finance
+
+- name: Create .env file for finance stack
+  ansible.builtin.copy:
+    dest: "{{ compose_root }}/finance/.env"
+    owner: root
+    group: docker
+    mode: "0640"
+    content: |
+      CONFIG_PATH={{ config_path }}
+      INTERNAL_DOMAIN={{ internal_domain }}
+      ACTUAL_SERVER_PASSWORD={{ actual_server_password }}
+      ACTUAL_API_KEY={{ actual_api_key }}
+      ACTUAL_SYNC_ID={{ actual_sync_id }}
+      FINTS_PRODUCT_ID={{ fints_product_id }}
+      DISCORD_WEBHOOK_URL={{ fints_discord_webhook_url }}
+  no_log: true
+  tags:
+    - finance
+
+# build: always so a pushed sync.py change is picked up; the layers are cached.
+# banks.json needs no restart: fints-sync reads it at the start of every run.
+- name: Run finance compose file
+  community.docker.docker_compose_v2:
+    project_src: "{{ compose_root }}/finance"
+    files: finance.yml
+    build: always
+  tags:
+    - finance

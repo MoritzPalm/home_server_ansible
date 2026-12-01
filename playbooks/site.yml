@@ -22,5 +22,6 @@
     - kitchen
     - productivity
     - paperless
+    - finance
     # last: dumps the databases every other role has just brought up
     - backup

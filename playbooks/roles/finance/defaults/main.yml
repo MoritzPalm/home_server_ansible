@@ -1,0 +1,15 @@
+---
+# Filled in after first deploy: the budget's sync id (Actual: Settings → Advanced → Sync ID).
+actual_sync_id: ""
+# From the Deutsche Kreditwirtschaft FinTS product registration.
+fints_product_id: ""
+# One entry per FinTS bank; real values live in the vault. Shape:
+#   - name: sparkasse
+#     blz: "75050000"
+#     user: "..."
+#     pin: "..."
+#     server: "https://..."          # FinTS URL from the DK bank list
+#     accounts: { "DE..IBAN": "<Actual account id>" }
+fints_banks: []
+# Same webhook Alertmanager pages with: TAN approvals need a phone notification.
+fints_discord_webhook_url: "https://discord.com/api/webhooks/{{ alertmanager_discord_id | default(watchtower_discord_id) }}/{{ alertmanager_discord_token | default(watchtower_discord_token) }}"
