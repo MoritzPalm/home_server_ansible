@@ -163,15 +163,15 @@ groups:
           summary: "Disk {{ $labels.device }} hot ({{ $value }}°C)"
           description: "Disk {{ $labels.device }} has been above 55°C for 10 minutes."
 
-      # or vector(0): with both disks gone, count() returns nothing rather than 0
+      # or vector(0): with all disks gone, count() returns nothing rather than 0
       - alert: MergerfsPoolDegraded
-        expr: (count(node_filesystem_size_bytes{mountpoint=~"/mnt/hdd[0-9]+"}) or vector(0)) < 2
+        expr: (count(node_filesystem_size_bytes{mountpoint=~"/mnt/hdd[0-9]+"}) or vector(0)) < 3
         for: 5m
         labels:
           severity: critical
         annotations:
-          summary: "mergerfs pool degraded ({{ $value }} of 2 member disks present)"
-          description: "Fewer than 2 member disks are mounted under /mnt/hdd*. The mergerfs pool may be running on a single disk — risk of missing files or data loss."
+          summary: "mergerfs pool degraded ({{ $value }} of 3 member disks present)"
+          description: "Fewer than 3 member disks are mounted under /mnt/hdd*. The mergerfs pool is missing a member — risk of missing files or data loss."
 
       - alert: StorageWillFillUp
         expr: predict_linear(node_filesystem_avail_bytes{mountpoint="/mnt/storage"}[6h], 4 * 24 * 3600) < 0

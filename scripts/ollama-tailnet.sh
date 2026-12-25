@@ -12,9 +12,11 @@
 #
 # Intended for paperless' initial backlog, not as a permanent service.
 #
-# Usage, inside tmux or screen so it survives logout:
+# Usually started from the Mac with gpu-llm-start.sh. By hand, inside tmux or
+# screen so it survives logout:
 #   TS_AUTHKEY=tskey-auth-... ./ollama-tailnet.sh
-# Ctrl-C stops everything.
+# TS_AUTHKEY may also be file:<path>, which keeps the key out of ps; the file
+# is deleted once the node has joined. Ctrl-C stops everything.
 #
 # Tailnet policy needed (tag owner + the only rule that reaches this node):
 #   "tagOwners": { "tag:gpu": ["autogroup:admin"] }
@@ -54,6 +56,13 @@ die() { log "error: $*"; exit 1; }
 
 for cmd in curl tar sha256sum df; do
   command -v "$cmd" >/dev/null || die "$cmd is required"
+done
+# A leftover instance would answer the readiness checks below in place of ours
+# and hold VRAM.
+for p in "$PORT" "$OLLAMA_PORT"; do
+  if (: <"/dev/tcp/127.0.0.1/$p") 2>/dev/null; then
+    die "port ${p} is already in use, probably by a leftover run; find it with: ss -ltnp | grep :${p}"
+  fi
 done
 # The GPU may be shared, so the model is sized to what is free right now. A
 # model that does not fit is split onto the CPU and runs several times slower.
@@ -153,7 +162,9 @@ ts_pid="" ollama_pid="" proxy_pid=""
 # shellcheck disable=SC2317  # only ever called through the trap below
 cleanup() {
   trap - EXIT INT TERM
-  log "shutting down"
+  # stderr may be a pipe whose reader (tee) is already gone; keep cleaning up.
+  trap '' PIPE
+  log "shutting down" || true
   if [[ -n $proxy_pid ]]; then
     kill "$proxy_pid" 2>/dev/null || true
   fi
@@ -190,6 +201,8 @@ ts up \
   --advertise-tags="$TS_TAG" \
   --accept-dns=false \
   --accept-routes=false
+# gpu-llm-start.sh hands the key over as file:<path>; it is only needed for ts up.
+[[ $TS_AUTHKEY == file:* ]] && rm -f "${TS_AUTHKEY#file:}"
 unset TS_AUTHKEY
 tailnet_ip=$(ts ip -4)
 log "joined the tailnet as ${TS_HOSTNAME} (${tailnet_ip})"
@@ -279,6 +292,9 @@ done
 
 log "pulling ${MODEL}"
 "$ollama_dir/bin/ollama" pull "$MODEL"
+# Unbounded JSON output can run away in whitespace and block the only slot.
+printf 'FROM %s\nPARAMETER num_predict 1024\n' "$MODEL" >"$BASE/Modelfile"
+"$ollama_dir/bin/ollama" create "$MODEL" -f "$BASE/Modelfile"
 
 # Loads the model now, so the first paperless request does not wait for it.
 "$ollama_dir/bin/ollama" run "$MODEL" "Antworte mit OK." >/dev/null
