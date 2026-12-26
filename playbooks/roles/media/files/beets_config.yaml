@@ -3,7 +3,8 @@
 directory: /music
 library: /config/musiclibrary.db
 
-plugins: musicbrainz fetchart embedart lyrics duplicates missing info
+# chroma: AcoustID fingerprints as match evidence; badfiles: `beet bad` decode check.
+plugins: musicbrainz chroma badfiles fetchart embedart lyrics duplicates missing info web
 
 import:
   move: yes
@@ -13,6 +14,13 @@ import:
   # Unmatched items are skipped, never imported as-is.
   quiet_fallback: skip
   none_rec_action: ask
+
+badfiles:
+  # also check every import, not only on `beet bad`
+  check_on_import: yes
+  commands:
+    # the default -w fails files whose encoder left the MD5 unset; decode errors still fail
+    flac: flac -st
 
 # One album at a time, so lookups for the next album do not print into the
 # current prompt.
@@ -36,3 +44,8 @@ lyrics:
   auto: yes
   synced: yes
   sources: lrclib
+
+# The image always runs `beet web`; browsing only, no edits or deletes.
+web:
+  host: 0.0.0.0
+  readonly: yes
