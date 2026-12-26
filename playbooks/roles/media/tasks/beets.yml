@@ -11,13 +11,17 @@
     - beets
 
 # beets reads its config on every command, so no restart is needed.
-- name: Install beets config
+- name: Install beets config and checkers
   ansible.builtin.copy:
-    src: beets_config.yaml
-    dest: "{{ config_path }}/beets/config.yaml"
+    src: "{{ item.src }}"
+    dest: "{{ config_path }}/beets/{{ item.dest }}"
     owner: "{{ admin_user }}"
     group: docker
     mode: "0644"
+  loop:
+    - { src: beets_config.yaml, dest: config.yaml }
+    - { src: flaccheck.sh, dest: flaccheck.sh }
+    - { src: fakeflac.py, dest: fakeflac.py }
   tags:
     - media
     - beets

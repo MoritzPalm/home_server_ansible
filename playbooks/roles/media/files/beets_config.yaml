@@ -19,8 +19,8 @@ badfiles:
   # also check every import, not only on `beet bad`
   check_on_import: yes
   commands:
-    # the default -w fails files whose encoder left the MD5 unset; decode errors still fail
-    flac: flac -st
+    # decode check without -w (an unset MD5 is not damage) plus the lossy-transcode check
+    flac: sh /config/flaccheck.sh
 
 # One album at a time, so lookups for the next album do not print into the
 # current prompt.
