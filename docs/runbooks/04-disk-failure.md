@@ -95,7 +95,7 @@ sudo rm -rf /mnt/storage/restore-tmp
 
 Films, TV and music are not backed up. The *arr stack's history and indexers
 live on the SSD and survived, so re-add the missing items from within
-Sonarr/Radarr/Lidarr and let them download again.
+Sonarr/Radarr and let them download again.
 
 ---
 

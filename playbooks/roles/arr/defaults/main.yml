@@ -27,7 +27,6 @@ arr_config_dirs:
   - bazarr
   - cross-seed
   - gluetun
-  - lidarr
   - overseerr
   - prowlarr
   - qbittorrent
@@ -37,8 +36,7 @@ arr_config_dirs:
   - sonarr
   - whisparr
 
-# Apps whose API key Ansible reads from their own config.xml. Lidarr's comes
-# from the vault (lidarr_api_key) instead.
+# Apps whose API key Ansible reads from their own config.xml.
 arr_config_xml_apps: [prowlarr, radarr, sonarr, whisparr]
 
 # The download client the *arr apps hand grabs to. qBittorrent runs in
@@ -76,18 +74,6 @@ arr_starr_apps:
     api: v3
     root_folder: { path: /data/media/xxx }
     download_client: true
-  - name: lidarr
-    port: 8686
-    api: v1
-    root_folder:
-      name: music
-      path: /data/media/music
-      defaultMetadataProfileId: 1
-      defaultQualityProfileId: 1
-      defaultMonitorOption: all
-      defaultNewItemMonitorOption: all
-      defaultTags: []
-    download_client: false
 
 # Prowlarr resources, matched to what exists by `match`. Missing ones are
 # created. Existing ones are updated only when a value here differs from what

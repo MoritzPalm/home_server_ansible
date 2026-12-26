@@ -17,11 +17,11 @@
     - media
     - media-plex
 
-- name: Configure soulsync
-  ansible.builtin.import_tasks: soulsync.yml
+- name: Configure beets
+  ansible.builtin.import_tasks: beets.yml
   tags:
     - media
-    - media-soulsync
+    - media-beets
 
 - name: Configure multi-scrobbler
   ansible.builtin.import_tasks: multi_scrobbler.yml

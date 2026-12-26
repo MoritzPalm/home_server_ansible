@@ -81,10 +81,6 @@ backup_paths:
   - "{{ media_path }}/recipes/mediafiles" # tandoor recipe images
   - "{{ database_dir }}/vikunja-files" # vikunja task attachments
 
-  # soulsync: the key that encrypts its stored credentials, and the listening
-  # history. Its music_library.db is excluded below.
-  - "{{ database_dir }}/soulsync"
-
   # Dashboards and datasources are provisioned from this repository, but UI
   # edits, users and preferences exist only in this file. 7 MB.
   - "{{ database_dir }}/grafana/grafana.db"
@@ -106,7 +102,7 @@ backup_excludes:
   - "{{ config_path }}/plex/Library/Application Support/Plex Media Server/Cache"
 
   # Derived data, any app, any depth.
-  - "**/MediaCover" # *arr artwork — lidarr's alone is 3.5 GB
+  - "**/MediaCover" # *arr artwork
   - "**/generated" # stash previews and sprites
   - "**/[Cc]ache"
   # Matches at any depth, which is why audiobookshelf's /metadata mount is backed
@@ -114,7 +110,7 @@ backup_excludes:
   # backups, and would silently never be snapshotted under its upstream name.
   - "**/metadata"
 
-  # Logs ship to Loki. lidarr's logs.db is 357 MB and is a log, not config.
+  # Logs ship to Loki. An *arr logs.db is a log, not config.
   - "**/logs"
   - "**/log"
   - "**/logs.db"
@@ -131,9 +127,4 @@ backup_excludes:
   - "{{ config_path }}/slskd/incomplete"
   - "{{ config_path }}/slskd/data/search.db"
 
-  # soulsync's scans of the music and video libraries, plus the dated copies it
-  # makes of them itself: 1.5 GB each, rewritten nightly, rebuilt by a rescan
-  # from its UI. The glob also catches the *.backup_* and *.broken_* siblings.
-  - "{{ database_dir }}/soulsync/music_library.db*"
-  - "{{ database_dir }}/soulsync/video_library.db*"
   - "**/__pycache__"

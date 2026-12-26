@@ -1,0 +1,29 @@
+# The only tool that writes to /music. Every import is interactive: beets shows
+# the MusicBrainz match and nothing moves until it is accepted.
+directory: /music
+library: /config/musiclibrary.db
+
+plugins: musicbrainz fetchart embedart lyrics duplicates missing info
+
+import:
+  move: yes
+  write: yes
+  log: /config/import.log
+  duplicate_action: ask
+  # Unmatched items are skipped, never imported as-is.
+  quiet_fallback: skip
+  none_rec_action: ask
+
+paths:
+  default: $albumartist/$album%aunique{}/%if{$multidisc,$disc-}$track $title
+  singleton: $artist/Singles/$title
+  comp: Compilations/$album%aunique{}/%if{$multidisc,$disc-}$track $title
+
+fetchart:
+  auto: yes
+embedart:
+  auto: yes
+lyrics:
+  auto: yes
+  synced: yes
+  sources: lrclib

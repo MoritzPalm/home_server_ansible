@@ -135,7 +135,6 @@ vault_plex_claim: ""
 plex_token: "CHANGEME"          # X-Plex-Token, also used by multi-scrobbler
 # Plex account whose plays multi-scrobbler forwards.
 ms_plex_user: "CHANGEME"
-lidarr_api_key: "CHANGEME"
 
 # --- finance ------------------------------------------------------------------
 # Actual's login password (set on first visit to actual.int) — also how
@@ -192,14 +191,8 @@ slskd_api_key: "CHANGEME"
 mousehole_auth_password: "CHANGEME" # generate with: openssl rand -base64 24
 slskd_web_password: "CHANGEME"
 hevy_api_key: "CHANGEME"
-# Two Spotify apps: one for soulsync, one for multi-scrobbler.
-spotify_client_id: "CHANGEME"
-spotify_client_secret: "CHANGEME"
+# Spotify app for multi-scrobbler.
 ms_spotify_client_id: "CHANGEME"
 ms_spotify_client_secret: "CHANGEME"
-listenbrainz_token: "CHANGEME"
 ms_listenbrainz_token: "CHANGEME"
 ms_listenbrainz_user: "CHANGEME"
-# Optional. Empty id leaves the tidal block out of soulsync's config.
-soulsync_tidal_client_id: ""
-soulsync_tidal_client_secret: "CHANGEME"

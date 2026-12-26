@@ -1,0 +1,23 @@
+---
+- name: Create config dir for beets
+  ansible.builtin.file:
+    path: "{{ config_path }}/beets"
+    state: directory
+    owner: "{{ admin_user }}"
+    group: docker
+    mode: "0775"
+  tags:
+    - media
+    - beets
+
+# beets reads its config on every command, so no restart is needed.
+- name: Install beets config
+  ansible.builtin.copy:
+    src: beets_config.yaml
+    dest: "{{ config_path }}/beets/config.yaml"
+    owner: "{{ admin_user }}"
+    group: docker
+    mode: "0644"
+  tags:
+    - media
+    - beets

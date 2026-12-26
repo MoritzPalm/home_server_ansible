@@ -19,12 +19,11 @@
       {{ dict(arr_config_xml.results | map(attribute='item')
               | zip(arr_config_xml.results | map(attribute='content') | map('b64decode')
                     | map('regex_search', '<ApiKey>[^<]+</ApiKey>') | map('default', '', true)
-                    | map('replace', '<ApiKey>', '') | map('replace', '</ApiKey>', '')))
-         | combine({'lidarr': lidarr_api_key}) }}
+                    | map('replace', '<ApiKey>', '') | map('replace', '</ApiKey>', ''))) }}
 
 - name: Ensure every API key was found
   ansible.builtin.assert:
     that: arr_api_keys[item] | length > 0
-    fail_msg: "No API key for {{ item }} in its config.xml or the vault."
+    fail_msg: "No API key for {{ item }} in its config.xml."
     quiet: true
-  loop: "{{ arr_config_xml_apps + ['lidarr'] }}"
+  loop: "{{ arr_config_xml_apps }}"

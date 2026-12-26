@@ -48,8 +48,7 @@ right trade against egress time.
 sudo restic-repo local snapshots
 sudo restic-repo local ls latest | grep -E 'sonarr\.db|radarr\.db|Preferences\.xml'
 sudo restic-repo local ls latest | grep -c 'Plex Media Server/Media'   # expect 0
-sudo restic-repo local ls latest | grep -E 'recipes/mediafiles/|vikunja-files|soulsync/.encryption_key|grafana.db$' | head
-sudo restic-repo local ls latest | grep -c 'soulsync/music_library.db'   # expect 0
+sudo restic-repo local ls latest | grep -E 'recipes/mediafiles/|vikunja-files|beets/musiclibrary.db|grafana.db$' | head
 ```
 
 The Plex line matters: if the exclusions stopped working, the repository is

@@ -29,11 +29,9 @@ monitors:
   - { name: "Jellyfin", port: 8096, path: "/health" }
   - { name: "Stash", port: 9999, path: "/" }
   - { name: "Immich", port: 2283, path: "/api/server/ping" }
-  - { name: "SoulSync", port: 8008, path: "/" }
   # Arr / downloads
   - { name: "Sonarr", port: 8989, path: "/" }
   - { name: "Radarr", port: 7878, path: "/" }
-  - { name: "Lidarr", port: 8686, path: "/" }
   - { name: "Bazarr", port: 6767, path: "/" }
   - { name: "Whisparr", port: 6969, path: "/" }
   - { name: "Overseerr", port: 5055, path: "/" }
