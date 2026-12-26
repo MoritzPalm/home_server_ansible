@@ -14,6 +14,15 @@ import:
   quiet_fallback: skip
   none_rec_action: ask
 
+# One album at a time, so lookups for the next album do not print into the
+# current prompt.
+threaded: no
+
+match:
+  preferred:
+    media: ["Digital Media|File", "CD"]
+    original_year: yes
+
 paths:
   default: $albumartist/$album%aunique{}/%if{$multidisc,$disc-}$track $title
   singleton: $artist/Singles/$title
