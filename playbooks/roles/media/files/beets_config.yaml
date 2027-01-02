@@ -4,7 +4,7 @@ directory: /music
 library: /config/musiclibrary.db
 
 # chroma: AcoustID fingerprints as match evidence; badfiles: `beet bad` decode check.
-plugins: musicbrainz chroma badfiles fetchart embedart lyrics duplicates missing info web
+plugins: musicbrainz chroma badfiles fetchart embedart lyrics duplicates missing info web hook scrub
 
 import:
   move: yes
@@ -46,6 +46,12 @@ lyrics:
   sources: lrclib
 
 # The image always runs `beet web`; browsing only, no edits or deletes.
+# Players read lyrics from sidecar files; beets only embeds them in tags.
+hook:
+  hooks:
+    - event: import
+      command: /lsiopy/bin/python3 /config/lrc_sidecars.py
+
 web:
   host: 0.0.0.0
   readonly: yes

@@ -22,6 +22,7 @@
     - { src: beets_config.yaml, dest: config.yaml }
     - { src: flaccheck.sh, dest: flaccheck.sh }
     - { src: fakeflac.py, dest: fakeflac.py }
+    - { src: lrc_sidecars.py, dest: lrc_sidecars.py }
   tags:
     - media
     - beets
