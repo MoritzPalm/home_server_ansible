@@ -4,10 +4,13 @@ directory: /music
 library: /config/musiclibrary.db
 
 # chroma: AcoustID fingerprints as match evidence; badfiles: `beet bad` decode check.
-plugins: musicbrainz chroma badfiles fetchart embedart lyrics duplicates missing info web hook scrub
+plugins: musicbrainz chroma badfiles fetchart embedart lyrics duplicates missing info web hook scrub edit mbsync unimported replaygain
 
 import:
-  move: yes
+  # Copy, never move: /downloads and /music are separate mounts of one mergerfs pool, and a
+  # rename between them fails with EXDEV and then loses the source (seen 2027-01-02).
+  # Staging copies stay in /downloads/complete until cleaned up.
+  copy: yes
   write: yes
   log: /config/import.log
   duplicate_action: ask
@@ -36,6 +39,19 @@ paths:
   singleton: $artist/Singles/$title
   comp: Compilations/$album%aunique{}/%if{$multidisc,$disc-}$track $title
 
+# Community genres from MusicBrainz (no Last.fm).
+musicbrainz:
+  genres: yes
+
+# Computed with ffmpeg on import; `beet replaygain` for existing tracks.
+replaygain:
+  auto: yes
+  backend: ffmpeg
+
+# `beet unimported`: files in /music that beets does not know about.
+unimported:
+  ignore_extensions: jpg png lrc txt
+
 fetchart:
   auto: yes
 embedart:
@@ -45,13 +61,13 @@ lyrics:
   synced: yes
   sources: lrclib
 
-# The image always runs `beet web`; browsing only, no edits or deletes.
 # Players read lyrics from sidecar files; beets only embeds them in tags.
 hook:
   hooks:
     - event: import
       command: /lsiopy/bin/python3 /config/lrc_sidecars.py
 
+# The image always runs `beet web`; browsing only, no edits or deletes.
 web:
   host: 0.0.0.0
   readonly: yes
